@@ -1,0 +1,20 @@
+# Due euro
+
+Il gioco della limonata sul mare: parti con 2 €, un chiosco e una settimana. Ogni giorno scegli quanti bicchieri preparare, a che prezzo venderli e quanti cartelli mettere.
+
+Gioca: https://lorenzopetruzziello-prog.github.io/due-euro/
+
+Sull'iPhone apri il link in Safari, tocca Condividi e poi "Aggiungi alla schermata Home": si apre a schermo intero e funziona anche senza internet.
+
+## File
+
+- `engine.js` regole, meteo, folla e mossa migliore (funzioni pure, importi in centesimi)
+- `scene.js` la piazza animata su canvas
+- `app.js` schermate, salvataggi, commenti di nonna Pina
+- `art.js` disegni SVG, `audio.js` musica ed effetti sintetizzati
+- `intro.js` schermata d'apertura
+- `sw.js` funzionamento offline
+
+Nessuna compilazione: sono file statici. Record e partite restano nel browser di chi gioca.
+
+Caratteri inclusi con la loro licenza: Shrikhand e Gabarito (OFL).
