@@ -192,6 +192,12 @@ dialog header{display:flex;justify-content:space-between;align-items:center;gap:
 <script src="scene.js"></script>
 <script src="app.js"></script>
 <script src="intro.js"></script>
-<script>if('serviceWorker'in navigator&&location.protocol==='https:'||location.hostname==='127.0.0.1')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<script>{ // si aggiorna da sola: all'avvio e ogni volta che torni sul gioco
+  const sw = navigator.serviceWorker; if (sw && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
+    const had = !!sw.controller; let done = false;
+    sw.addEventListener('controllerchange', () => { if (!had || done) return; done = true; if (document.getElementById('apertura') || !document.getElementById('home').hidden) location.reload(); });
+    sw.register('sw.js', { updateViaCache: 'none' }).then(r => { const up = () => { if (!document.hidden) r.update().catch(() => {}); }; up(); document.addEventListener('visibilitychange', up); }).catch(() => {});
+  }
+}</script>
 </body>
 </html>
