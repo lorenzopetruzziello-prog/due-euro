@@ -180,7 +180,12 @@ dialog header{display:flex;justify-content:space-between;align-items:center;gap:
 <dialog id="d-notes" aria-labelledby="t-notes"><header><h2 id="t-notes">Taccuino</h2><button class="ib" data-x aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="sc" id="c-notes"></div></dialog>
 <dialog id="d-medals" aria-labelledby="t-medals"><header><h2 id="t-medals">Maioliche</h2><button class="ib" data-x aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="sc" id="c-medals"></div></dialog>
 <dialog id="d-help" aria-labelledby="t-help"><header><h2 id="t-help">Come si gioca</h2><button class="ib" data-x aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="sc" id="c-help"></div></dialog>
+<style>
+#scene{height:calc(100% + var(--gap,0px))}#panel{bottom:calc(-1 * var(--gap,0px))}dialog{bottom:calc(-1 * var(--gap,0px))}#apertura{bottom:calc(-1 * var(--gap,0px))}
+@media(display-mode:standalone) and (max-width:859px) and (orientation:portrait){#hud{top:calc(32px + env(safe-area-inset-top,0px))}#logo{top:calc(82px + env(safe-area-inset-top,0px))}#toast{top:calc(108px + env(safe-area-inset-top,0px))}}
+</style>
 <div id="toast" role="status"></div>
+<script>{const f=()=>{const app=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches,g=screen.height-innerHeight;document.documentElement.style.setProperty('--gap',app&&innerWidth<innerHeight&&innerWidth===screen.width&&g>0&&g<90?g+'px':'0px')};f();for(const e of['resize','orientationchange','pageshow'])addEventListener(e,f);setTimeout(f,400);setTimeout(f,1500)}</script>
 <script src="engine.js"></script>
 <script src="art.js"></script>
 <script src="audio.js"></script>
