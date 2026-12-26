@@ -100,6 +100,8 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 </style>
 <section id="plan" hidden aria-label="Prepara la giornata">
   <div class="fc" id="fc"></div>
+  <div id="st" hidden></div>
+  <div id="news" hidden></div>
   <div class="ev" id="ev" hidden></div>
   <div class="ctl"><button class="pm" data-k="cups" data-d="-1" aria-label="Un bicchiere in meno">−</button><div class="mid"><label for="v-cups">Bicchieri<small id="n-cups"></small></label><input class="v" id="v-cups" inputmode="numeric" autocomplete="off"><input type="range" id="r-cups" min="0" max="1000" aria-label="Bicchieri"></div><button class="pm" data-k="cups" data-d="1" aria-label="Un bicchiere in più">+</button></div>
   <div class="ctl"><button class="pm" data-k="price" data-d="-1" aria-label="Cinque centesimi in meno">−</button><div class="mid"><label for="v-price">Prezzo<small id="n-price">euro a bicchiere</small></label><input class="v" id="v-price" inputmode="decimal" autocomplete="off"><input type="range" id="r-price" min="1" max="60" aria-label="Prezzo"></div><button class="pm" data-k="price" data-d="1" aria-label="Cinque centesimi in più">+</button></div>
@@ -195,6 +197,17 @@ dialog header{display:flex;justify-content:space-between;align-items:center;gap:
 .dl{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;width:100%;text-align:left;border:0;border-top:2px solid var(--glaze2);background:none;padding:11px 2px;min-height:60px}.dl b{font-size:18px;letter-spacing:.05em}.dl small{display:block;font-size:14.500px;color:var(--soft)}.dl em{font-style:normal;font-weight:700;color:light-dark(var(--cobalt),#a9beff)}
 .vs{margin-top:14px;border:2px solid var(--line);border-radius:14px;padding:10px 4px 4px;overflow:hidden}.vs h3{margin:0 10px 6px!important;font-size:16px}.vs p{padding:0 10px 8px;color:var(--soft);font-size:15px}
 </style>
+<style>
+#st{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#st span{background:var(--glaze2);border-radius:9px;padding:5px 10px;font-size:14px;line-height:1.2}#st b{font-weight:800}
+#news{display:grid;gap:6px;margin-top:8px}#news p{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;border-radius:12px;padding:7px 11px 7px 8px;font-size:15px;line-height:1.25;font-weight:600}#news svg{width:30px;height:30px}#news .g{background:#c9f0d6;color:#0f4a28}#news .b{background:#ffd9cf;color:#7d1b0a}
+#b-shop em{font-style:normal;color:#fff;background:#c9301a;border-radius:7px;padding:1px 7px}
+#d-card{text-align:center;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));overflow-y:auto}#c-card{padding:18px 20px 6px;display:grid;justify-items:center;gap:9px}#c-card>.tile{width:104px;margin-bottom:4px;box-shadow:0 5px 0 #14266b40}#c-card h2{font-size:31px;outline:0;text-wrap:balance}#c-card p{font-size:17px;line-height:1.35;max-width:26em;text-wrap:pretty}#c-card .cap{font-size:15px;font-weight:700;color:var(--soft)}
+#c-card ul{list-style:none;margin:6px 0 8px;padding:0;display:grid;gap:8px;width:100%;text-align:left}#c-card li{background:var(--glaze2);border-radius:12px;padding:10px 14px;line-height:1.3}#c-card .big{width:100%;min-height:60px;font-size:20px}
+.ways{display:grid;gap:12px;width:100%;margin-top:6px}.ways button{border:0;border-radius:16px;padding:13px 16px 14px;text-align:left;line-height:1.25;background:var(--lemon);color:var(--deep);box-shadow:inset 0 2px 0 #fff3b0,0 5px 0 var(--lemon2)}.ways button+button{background:var(--cobalt);color:#fff;box-shadow:0 5px 0 var(--deep)}.ways button:active{transform:translateY(4px)}.ways button:disabled{opacity:.45;transform:none}.ways b{display:block;font-size:20px;font-weight:800;margin-bottom:2px}.ways span{font-size:15.500px;font-weight:600}
+.hp{height:9px;border-radius:5px;background:var(--line);overflow:hidden;margin:5px 0 4px}.hp i{display:block;height:100%;background:var(--paid)}.hp.w i{background:#f0a400}.hp.x i{background:var(--coral)}.it b.w{color:var(--coral);font-weight:700}.it .alt{min-width:84px;padding:4px 8px;font-size:15px;line-height:1.15}.it .big{line-height:1.15}.okk{font-size:14.500px;font-weight:700;color:var(--soft);text-align:right;max-width:98px;line-height:1.15}.lock>svg{opacity:.45}
+#report .ev{margin-top:12px}.ev svg{background:#fff;border-radius:10px;padding:4px}
+</style>
+<dialog id="d-card" aria-labelledby="t-card"><div id="c-card"></div></dialog>
 <dialog id="d-duel" aria-labelledby="t-duel"><header><h2 id="t-duel">Sfida alla limonata</h2><button class="ib" data-x aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="sc" id="c-duel"></div></dialog>
 <style>
 #scene{height:calc(100% + var(--gap,0px))}#panel{bottom:calc(-1 * var(--gap,0px))}dialog{bottom:calc(-1 * var(--gap,0px))}#apertura{bottom:calc(-1 * var(--gap,0px))}

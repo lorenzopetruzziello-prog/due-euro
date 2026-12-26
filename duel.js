@@ -5,13 +5,13 @@
 const Duel = (() => {
   const E = typeof Engine !== 'undefined' ? Engine : require('./engine.js');
   const V = 1, MAX = 24; // V cambia se cambiano le regole del motore
-  const MODE = { C: 'classica', P: 'purista', F: 'follia', M: 'maratona', S: 'mia' }, LETTER = Object.fromEntries(Object.entries(MODE).map(([a, b]) => [b, a]));
-  const SHOP = { O: 'ombrellone', S: 'spremitore', G: 'ghiaccio', R: 'radio', F: 'frigo', I: 'insegna' }, TAG = Object.fromEntries(Object.entries(SHOP).map(([a, b]) => [b, a]));
+  const MODE = { C: 'classica', P: 'purista', F: 'follia', A: 'maratona', E: 'estate', M: 'maratona1', S: 'mia' }, LETTER = Object.fromEntries(Object.entries(MODE).map(([a, b]) => [b, a]));
+  const SHOP = { O: 'ombrellone', S: 'spremitore', G: 'ghiaccio', R: 'radio', F: 'frigo', I: 'insegna', T: 'tenda', M: 'menta', V: 'cassaforte', A: 'cassetta', C: 'contratto', K: 'carretto', B: 'marchio', W: 'pressa', Z: 'terrazza' }, TAG = Object.fromEntries(Object.entries(SHOP).map(([a, b]) => [b, a]));
   const CODE = /^[A-HJ-NP-Z2-9]{5}$/;
 
   // ---------- regole su misura: si accettano solo valori che le impostazioni permettono ----------
   const num = (v, lo, hi, st) => Number.isInteger(v) && v >= lo && v <= hi && v % st === 0, one = (...a) => v => a.includes(v), bool = v => typeof v === 'boolean';
-  const OK = { days: one(7, 14, 30), cash: one(100, 200, 500, 1000), cost: v => num(v, 10, 50, 5), sign: v => num(v, 10, 100, 10), events: v => num(v, 0, 7, 1), eventsWhen: one('mattina', 'sorpresa'), strong: bool, off: v => Array.isArray(v) && v.length <= 16 && v.every(x => typeof x === 'string' && Object.hasOwn(E.EVENTS, x)), forecast: one('esatte', 'affidabili', 'ballerine'), fame: bool, shop: bool };
+  const OK = { days: one(7, 14, 30), cash: one(100, 200, 500, 1000), cost: v => num(v, 10, 50, 5), sign: v => num(v, 10, 100, 10), events: v => num(v, 0, 7, 1), eventsWhen: one('mattina', 'sorpresa'), strong: bool, off: v => Array.isArray(v) && v.length <= 16 && v.every(x => typeof x === 'string' && Object.hasOwn(E.EVENTS, x)), forecast: one('esatte', 'affidabili', 'ballerine'), fame: bool, shop: bool, story: bool, grow: bool };
   const diff = s => { const r = {}; for (const k in OK) if (JSON.stringify(s[k]) !== JSON.stringify(E.BASE[k]) && OK[k](s[k])) r[k] = s[k]; return r; };
   const clean = r => { const o = {}; if (r && typeof r === 'object') for (const k in OK) if (Object.hasOwn(r, k) && OK[k](r[k])) o[k] = r[k]; return o; };
   const rules = d => ({ ...E.settingsFor(d.m), ...(d.m === 'mia' ? d.r : {}), rewind: false });
@@ -32,16 +32,18 @@ const Duel = (() => {
   function run(d, moves) {
     const g = fresh(d), trace = []; if (moves === '') return { cash: g.cash, eff: 0, trace, done: false }; if (typeof moves !== 'string' || !/^[A-Za-z0-9._]{1,900}$/.test(moves)) return null;
     for (const mv of moves.split('_')) {
-      if (g.over) return null; const m = /^([A-Z]*)(?:([0-9a-z]+)\.([0-9a-z]+)\.([0-9a-z]+))?$/.exec(mv); if (!m) return null; let quit = false;
-      for (const ch of m[1]) {
-        if (quit) return null;
+      if (g.over || (E.broke(g) && !/^[LX]/.test(mv))) return null; const m = /^([A-Z]*)(?:([0-9a-z]+)\.([0-9a-z]+)\.([0-9a-z]+))?$/.exec(mv); if (!m) return null; let quit = false;
+      for (let q = 0; q < m[1].length; q++) {
+        const ch = m[1][q]; if (quit) return null;
+        if (ch === 'Y' || ch === 'N') { if (!E.choose(g, ch === 'Y')) return null; continue; } // un bivio dell'estate
+        if (ch === 'P') { const k = SHOP[m[1][++q]]; if (!k || !E.repair(g, k)) return null; continue; } // una riparazione
         if (ch === 'L') { if (!E.broke(g) || g.loan) return null; E.lend(g); }
         else if (ch === 'X') { if (!E.broke(g)) return null; quit = true; }
         else if (!g.set.shop || !SHOP[ch] || (E.SHOP[SHOP[ch]].needs && !g.set[E.SHOP[SHOP[ch]].needs]) || !E.buy(g, SHOP[ch])) return null;
       }
       if (quit) { if (m[2]) return null; E.finish(g); break; }
-      if (!m[2] || E.broke(g)) return null; const x = { cups: parseInt(m[2], 36), price: parseInt(m[3], 36) * 5, signs: parseInt(m[4], 36) };
-      if (x.cups > 999 || !E.valid(g, x)) return null; E.play(g, x); trace.push(g.cash); E.nextDay(g);
+      if (!m[2]) return null; const x = { cups: parseInt(m[2], 36), price: parseInt(m[3], 36) * 5, signs: parseInt(m[4], 36) };
+      if (x.cups > 9999 || !E.valid(g, x)) return null; E.play(g, x); trace.push(g.cash); E.nextDay(g);
     }
     const done = g.over, s = E.summary(g), b = s.bestDay;
     if (done) { if (trace.length) trace[trace.length - 1] = g.cash; while (trace.length < g.set.days) trace.push(g.cash); }

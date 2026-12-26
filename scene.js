@@ -4,7 +4,7 @@
 const Scene = (() => {
   let cv, cx, dpr = 1, VW = 0, VH = 0, raf = 0, last = 0, T = 0;
   const reg = { l: 0, t: 0, r: 0, b: 0 }, goal = { l: 0, t: 0, r: 0, b: 0 };
-  const S = { weather: 'sole', temp: 27, price: 100, stock: 8, stockMax: 8, signs: 2, up: [], event: null, idle: true };
+  const S = { weather: 'sole', temp: 27, price: 100, stock: 8, stockMax: 8, signs: 2, up: [], bad: [], event: null, idle: true };
   let tod = .3, todGoal = .3, reduced = false, day = null, walkers = [], floats = [], nextWalk = 0, pour = 0, sad = 0, cat = { awake: 0, x: 0, y: 0 }, gull = { t: -9, x: 0, y: 0 }, flash = 0, wetness = 0, wx = {}, art = null;
   let k = 1, ox = 0, oy = 0, half = 200;
   const C = { cobalt: '#1c3fae', deep: '#14266b', lemon: '#ffd42e', lemon2: '#f0b400', white: '#ffffff', coral: '#f2553d', leaf: '#2f8a4e', leaf2: '#1f6a3c' };
@@ -256,13 +256,33 @@ const Scene = (() => {
     box(-82, -161, 164, 5, '#ffffff', 2.5);
   }
   function plaque() {
-    const neon = S.up.includes('insegna'), q = neon ? .75 + .25 * Math.sin(T * 5) * (Math.sin(T * .7) > .9 ? 1 : .2) : 0;
+    const neon = S.up.includes('insegna') && !S.bad.includes('insegna'), q = neon ? .75 + .25 * Math.sin(T * 5) * (Math.sin(T * .7) > .9 ? 1 : .2) : 0;
     line([[-52, -160], [-52, -170]], '#e4e2ee', 4); line([[52, -160], [52, -170]], '#e4e2ee', 4);
     if (neon) for (let i = 3; i > 0; i--) { g.fillStyle = `rgba(255,224,110,${.11 * q})`; rr(-74 - i * 5, -206 - i * 5, 148 + i * 10, 42 + i * 10, 24 + i * 5); g.fill(); }
     box(-73, -203, 148, 42, 'rgba(20,20,60,.25)', 21); box(-74, -206, 148, 42, C.lemon, 21); box(-70, -202, 140, 34, C.cobalt, 17); if (neon) { g.strokeStyle = `rgba(255,244,190,${q})`; g.lineWidth = 2; rr(-66.5, -198.5, 133, 27, 13.5); g.stroke(); for (let i = 0; i < 12; i++) dot(-62 + i * 11.3, -204, 1.7, (i + Math.floor(T * 3)) % 2 ? '#fff6c9' : '#ff9d5c'); }
     text('Limonata', 0, -184.500, 24, neon ? '#fff8d8' : '#ffffff', DISPLAY); lemon(63, -206, 9, -.6); leaf(63, -213, 12, -1.1, C.leaf);
   }
+  // attrezzo rotto: cerotto e una nuvoletta di fumo
+  const SPOT = { ombrellone: [-126, -112], spremitore: [29, -78], ghiaccio: [-90, -14], radio: [78, -74], frigo: [103, -40], insegna: [-58, -186], tenda: [-91, -84], carretto: [0, 0] };
+  function broken() {
+    for (const k of S.bad) { const [x, y] = k === 'carretto' ? [cartX(), -34] : SPOT[k] || [0, 0]; for (let i = 0; i < 3; i++) { const q = (T * .45 + i / 3) % 1; dot(x + Math.sin(q * 5 + i) * 5, y - 10 - q * 30, 4 + q * 6, `rgba(70,75,95,${.4 * (1 - q)})`); } dot(x, y, 9.5, '#ffffff'); dot(x, y, 7.800, '#e5432f'); line([[x - 3, y - 3], [x + 3, y + 3]], '#ffffff', 2.400); line([[x + 3, y - 3], [x - 3, y + 3]], '#ffffff', 2.400); }
+  }
+  const cartX = () => ['concorrente', 'lavori', 'vigile', 'bar'].includes(S.event) ? -Math.min(half - 34, 158) : Math.min(half - 34, 160);
+  function table(x, y, c) { g.save(); g.translate(x, y); dot(0, 1, 26, 'rgba(20,20,60,.16)', 4); line([[0, 0], [0, -78]], '#f4f1ee', 2.400); g.fillStyle = c; g.beginPath(); g.moveTo(-27, -70); g.quadraticCurveTo(0, -98, 27, -70); g.quadraticCurveTo(18, -75, 9, -70); g.quadraticCurveTo(0, -75, -9, -70); g.quadraticCurveTo(-18, -75, -27, -70); g.fill(); dot(0, -24, 15, '#ffffff', 3.600); glass(-5, -27, .8, 1); glass(5, -26, .8, 1); line([[-20, 0], [-20, -13], [-11, -13], [-11, 0]], '#1c3fae', 2); line([[20, 0], [20, -13], [11, -13], [11, 0]], '#1c3fae', 2); g.restore(); }
+  function gear(front) { // gli acquisti della Maratona e dell'Estate
+    const U = k => S.up.includes(k) && ['menta', 'marchio', 'cassaforte', 'cassetta', 'contratto'].includes(k) === front;
+    if (U('terrazza')) { table(-Math.min(half - 30, 172), 16, C.coral); if (half > 200) table(Math.min(half - 30, 214), 16, '#2f8a4e'); }
+    if (U('tenda')) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) box(s < 0 ? -97 + i * 5 : 82 + i * 5, -122, 5, 72 + Math.sin(T * 2 + i) * 1.5, i % 2 ? '#ffffff' : C.cobalt, 1);
+    if (U('menta')) for (const x of [-64, 64]) { line([[x, -122], [x, -112]], '#ffffff', 1); for (let i = 0; i < 6; i++) leaf(x, -108, 10, i * 1.050 + Math.sin(T + i) * .06, i % 2 ? '#4ba65a' : '#2f8a4e'); poly([[x - 7, -108], [x + 7, -108], [x + 5, -98], [x - 5, -98]], '#e07a4e'); }
+    if (U('marchio')) for (let i = 0; i < 3; i++) { const x = 38 + i * 7; box(x - 2.600, -72, 5.200, 14, '#cfe6f7', 2); box(x - 2.600, -67, 5.200, 6, C.lemon); box(x - 1.300, -76, 2.600, 5, C.coral, 1); }
+    if (U('carretto')) { const x = cartX(); g.save(); g.translate(x, 6); dot(0, 1, 30, 'rgba(20,20,60,.18)', 4.500); line([[-20, -36], [-20, -72]], '#ffffff', 2.400); line([[20, -36], [20, -72]], '#ffffff', 2.400); for (let i = 0; i < 6; i++) box(-27 + i * 9, -82, 9, 13, i % 2 ? '#ffffff' : C.coral, 2); box(-25, -36, 50, 26, C.lemon, 3); box(-25, -36, 50, 5, '#ffffff', 2); lemon(0, -20, 7); for (const a of [-14, 14]) { dot(a, -7, 8, C.deep); dot(a, -7, 4.500, '#ffffff'); dot(a, -7, 2, C.deep); } for (let i = 0; i < 3; i++) glass(-12 + i * 10, -39, .85, 1); g.restore(); }
+    if (U('pressa')) { g.save(); g.translate(-122, 10); box(-14, -44, 28, 6, '#7d87a5', 2); box(-12, -38, 4, 34, '#aab4cb'); box(8, -38, 4, 34, '#aab4cb'); const q = Math.abs(Math.sin(T * 1.600)) * 9; box(-2.500, -38, 5, 9 + q, '#c5cddf'); box(-9, -30 + q, 18, 5, C.cobalt, 1); lemon(0, -14, 5, 0); box(-15, -8, 30, 9, '#7d87a5', 2); g.restore(); }
+    if (U('cassaforte')) { g.save(); g.translate(62, 9); box(-12, -22, 24, 21, '#6a7693', 2); box(-9, -19, 18, 15, '#aab4cb', 1); dot(0, -11.500, 4.500, '#6a7693'); line([[0, -15], [0, -8]], C.lemon, 1.300); line([[-3.500, -11.500], [3.500, -11.500]], C.lemon, 1.300); g.restore(); }
+    if (U('cassetta')) { g.save(); g.translate(-56, 9); line([[-5, -13], [-5, -18], [5, -18], [5, -13]], C.deep, 1.800); box(-13, -13, 26, 13, '#e5432f', 2); box(-13, -9, 26, 2, '#a52714'); box(-3, -10, 6, 4, C.lemon); g.restore(); }
+    if (U('contratto')) { g.save(); g.translate(-79, -88); g.rotate(-.06); box(-8, -11, 16, 21, '#ffffff', 1); for (let i = 0; i < 3; i++) box(-5.500, -7 + i * 4, 11, 1.300, '#8f9bbb'); dot(4, 6, 2.200, C.coral); g.restore(); }
+  }
   function extras() { // bottega e imprevisti accanto al chiosco
+    gear(false);
     if (S.up.includes('ombrellone')) { const x = -126; line([[x, 4], [x, -128]], '#f4f1ee', 3.4); for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#ffffff' : C.coral; g.beginPath(); g.moveTo(x, -142); g.quadraticCurveTo(x - 46 + i * 15.3, -134, x - 46 + i * 15.33, -106); g.quadraticCurveTo(x - 38 + i * 15.33, -112, x - 46 + (i + 1) * 15.33, -106); g.quadraticCurveTo(x - 46 + (i + 1) * 15.3, -134, x, -142); g.fill(); } dot(x, -143, 2.6, C.lemon); }
     if (S.up.includes('frigo')) { box(88, -66, 34, 69, 'rgba(20,20,60,.18)', 5); box(86, -70, 34, 72, '#e5432f', 6); box(110, -70, 10, 72, 'rgba(60,0,30,.18)', 5); box(90, -64, 22, 42, '#bfe8f5', 3); for (let i = 0; i < 6; i++) box(92 + (i % 3) * 6.6, -61 + Math.floor(i / 3) * 20, 5, 15, i % 2 ? '#ffe25c' : '#ffd42e', 1.6); box(90, -44, 22, 1.4, '#ffffff'); box(90, -16, 22, 10, '#ffffff', 2); text('fresca', 101, -10.6, 6.5, '#e5432f'); }
     if (S.up.includes('ghiaccio')) { const x = -90; g.save(); g.translate(x, 12); box(-17, -22, 34, 22, '#4fb6d8', 4); box(-17, -22, 34, 7, '#e9fbff', 3); for (let i = 0; i < 4; i++) { g.save(); g.translate(-11 + i * 7.4, -24 - (i % 2) * 3); g.rotate(i); box(-3.4, -3.4, 6.8, 6.8, 'rgba(225,248,255,.95)', 1.4); g.restore(); } text('ghiaccio', 0, -8, 7.4, '#ffffff'); g.restore(); }
@@ -392,7 +412,7 @@ const Scene = (() => {
     g.fillStyle = css(L.bot, .14 + L.night * .1); g.fillRect(0, 0, VW, oy);
     if (L.a > .01) { g.fillStyle = css(L.amb, L.a); g.fillRect(0, 0, VW, oy); }
     g.save(); g.translate(ox, oy); g.scale(k, k); if (L.night > .05) { g.globalAlpha = L.night; g.drawImage(art.lights, 34, -290, 620, 290); g.globalAlpha = 1; }
-    terrace(); half = Math.max(165, cat0); posters(); extras(); kiosk(); g.restore();
+    terrace(); half = Math.max(165, cat0); posters(); extras(); kiosk(); gear(true); broken(); g.restore();
     if (L.night > .05 || L.a > .12) { g.fillStyle = css(L.amb, Math.min(.26, L.a * .65)); g.fillRect(0, 0, VW, VH); }
     g.save(); g.translate(ox, oy); g.scale(k, k);
     if (L.night > .1) { const gl = g.createRadialGradient(0, -80, 6, 0, -80, 130); gl.addColorStop(0, `rgba(255,214,120,${.42 * L.night})`); gl.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = gl; g.fillRect(-130, -210, 260, 260); for (let i = 0; i < 9; i++) { dot(-80 + i * 20, -112 + Math.sin(i) * 1.4, 5, `rgba(255,220,130,${.35 * L.night})`); dot(-80 + i * 20, -112 + Math.sin(i) * 1.4, 2, `rgba(255,246,205,${L.night})`); } }

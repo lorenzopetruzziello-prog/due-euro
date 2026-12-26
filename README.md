@@ -6,6 +6,10 @@ Gioca: https://lorenzopetruzziello-prog.github.io/due-euro/
 
 Sull'iPhone apri il link in Safari, tocca Condividi e poi "Aggiungi alla schermata Home": si apre a schermo intero e funziona anche senza internet.
 
+## Modalità
+
+Classica, Purista, Follia, Settimana del giorno e Su misura, più due partite lunghe da 30 giorni: **Maratona** (la fama cresce, e con lei folla e prezzi) ed **Estate intera** (cinque capitoli con affitto, rincari, guasti e scelte).
+
 ## File
 
 - `engine.js` regole, meteo, folla e mossa migliore (funzioni pure, importi in centesimi)
