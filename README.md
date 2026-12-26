@@ -18,7 +18,6 @@ Classica, Purista, Follia, Settimana del giorno e Su misura, più due partite lu
 - `duel.js` sfida tra amici: codice, regole e punteggi ricalcolati dalle mosse
 - `net.js` classifica in diretta tramite tre servizi MQTT pubblici
 - `art.js` disegni SVG, `audio.js` musica ed effetti sintetizzati
-- `intro.js` schermata d'apertura
 - `sw.js` funzionamento offline
 
 Nessuna compilazione: sono file statici. Record e partite restano nel browser di chi gioca. Nelle sfide viaggiano solo il soprannome e le mosse.

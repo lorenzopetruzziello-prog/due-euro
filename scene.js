@@ -4,7 +4,7 @@
 const Scene = (() => {
   let cv, cx, dpr = 1, VW = 0, VH = 0, raf = 0, last = 0, T = 0;
   const reg = { l: 0, t: 0, r: 0, b: 0 }, goal = { l: 0, t: 0, r: 0, b: 0 };
-  const S = { weather: 'sole', temp: 27, price: 100, stock: 8, stockMax: 8, signs: 2, up: [], bad: [], event: null, idle: true };
+  const S = { weather: 'sole', temp: 27, price: 100, stock: 8, stockMax: 8, signs: 2, up: [], bad: [], risk: 0, intro: null, event: null, idle: true };
   let tod = .3, todGoal = .3, reduced = false, day = null, walkers = [], floats = [], nextWalk = 0, pour = 0, sad = 0, cat = { awake: 0, x: 0, y: 0 }, gull = { t: -9, x: 0, y: 0 }, flash = 0, wetness = 0, wx = {}, art = null;
   let k = 1, ox = 0, oy = 0, half = 200;
   const C = { cobalt: '#1c3fae', deep: '#14266b', lemon: '#ffd42e', lemon2: '#f0b400', white: '#ffffff', coral: '#f2553d', leaf: '#2f8a4e', leaf2: '#1f6a3c' };
@@ -115,7 +115,7 @@ const Scene = (() => {
   }
   function build() {
     const R = Math.min(3, Math.max(2, dpr * 1.25));
-    art = { t0: offs(30, 30, R * 1.4, () => tileArt(0)), t1: offs(30, 30, R * 1.4, () => tileArt(1)), town: offs(620, 290, R * .9, () => village(false)), lights: offs(620, 290, R * .9, () => village(true)), branch: offs(152, 92, R * 1.1, branch), coin: offs(20, 21, R * 1.6, () => { g.translate(10, 10); coinArt(7.5); }) };
+    art = { t0: offs(30, 30, R * 1.4, () => tileArt(0)), t1: offs(30, 30, R * 1.4, () => tileArt(1)), town: offs(620, 290, R * .9, () => village(false)), lights: offs(620, 290, R * .9, () => village(true)), branch: offs(200, 140, R * 1.1, () => { g.translate(30, 34); branch(); }), coin: offs(20, 21, R * 1.6, () => { g.translate(10, 10); coinArt(7.5); }) };
     for (const m of ['ok', 'caro', 'finita']) art[m] = offs(26, 28, R * 1.6, () => badgeArt(m));
   }
 
@@ -172,7 +172,7 @@ const Scene = (() => {
     const hz = oy - 128 * k, gr = g.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, css(L.top)); gr.addColorStop(.62, css(L.mid)); gr.addColorStop(1, css(L.bot)); g.fillStyle = gr; g.fillRect(0, 0, VW, hz + 2);
     // sole
     const wet = S.weather === 'temporale' || S.weather === 'nuvoloso', p = clamp(tod), hot = S.weather === 'torrido' ? 1.45 : S.weather === 'caldo' ? 1.2 : 1;
-    const sx = ox + lerp(-128, -half * .62, p) * k, top = Math.min(-205, (reg.t + 74 - oy) / k + 30), sy = oy + lerp(Math.max(top, -300), -122, Math.pow(p, 2.1)) * k, R = 25 * hot * k;
+    const R = 25 * hot * k, sx = ox + lerp(-128, -half * .62, p) * k, top = Math.min(-205, (reg.t + 74 - oy) / k + 30), sy = Math.max(oy + lerp(Math.max(top, -300), -122, Math.pow(p, 2.1)) * k, Math.min(reg.t + R * 1.45 + 4, oy - 150 * k)); // mai sotto il riquadro dei soldi
     if (!wet) {
       g.save(); g.translate(sx, sy); g.rotate(T * .035); g.fillStyle = css(mix('#fff6c9', '#ffb58a', L.night), .2 * (1 - L.night * .5)); for (let i = 0; i < 14; i++) { g.rotate(Math.PI / 7); g.beginPath(); g.moveTo(-R * .16, -R * 1.22); g.lineTo(-R * .62, -R * 7); g.lineTo(R * .62, -R * 7); g.lineTo(R * .16, -R * 1.22); g.fill(); } g.restore();
       dot(sx, sy, R * 1.5, css(mix('#fff3b0', '#ffc08a', L.night), .28)); dot(sx, sy, R * 1.22, css(mix('#fff3b0', '#ffb07a', L.night), .5)); dot(sx, sy, R, css(mix('#ffe04a', '#ff8a4a', L.night)));
@@ -182,6 +182,9 @@ const Scene = (() => {
     for (let i = 0; i < L.n; i++) {
       const sp = (4 + i % 3 * 2) * (S.event === 'vento' ? 7 : 1) * k, w = VW + 260 * k, x = ((i * 0.381966 * w * 1.7 + T * sp) % w) - 130 * k, y = reg.t + (20 + (i * 47) % 120) * k + (oy - 250 * k - reg.t) * .1, s = (.65 + (i * 31 % 10) / 14) * k;
       cloud(x, y, s, css(L.cloud, .95), css(L.cloud2, .95));
+    }
+    if (S.risk >= .15 && !wet && !day) { // temporale possibile: una nube scura si affaccia sul mare, più grande quanto più è probabile
+      const s = (.42 + S.risk * .8) * k, x = ox - half * .5 * k + Math.sin(T * .12) * 8 * k, y = hz - 24 * k; g.strokeStyle = `rgba(90,110,145,${.55})`; g.lineWidth = 1.4 * k; g.beginPath(); for (let i = 0; i < 9; i++) { const q = (T * 1.6 + i * .37) % 1, a = x + (-44 + i * 11) * s; g.moveTo(a - q * 3 * s, y + (14 + q * 26) * s); g.lineTo(a - (q * 3 + 1.500) * s, y + (22 + q * 26) * s); } g.stroke(); cloud(x, y, s, '#66788f', '#4d5e76');
     }
     // mare
     const gs = g.createLinearGradient(0, hz, 0, oy - 38 * k); gs.addColorStop(0, css(L.sea)); gs.addColorStop(1, css(L.sea2)); g.fillStyle = gs; g.fillRect(0, hz, VW, 100 * k);
@@ -314,6 +317,22 @@ const Scene = (() => {
     if (S.weather === 'torrido' && wx.night < .5) { g.fillStyle = 'rgba(255,236,170,.1)'; for (let i = 0; i < 4; i++) { const y = oy - (20 + i * 15) * k; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= VW; x += 24) g.lineTo(x, y + Math.sin(x * .03 + T * 3 + i) * 3); g.lineTo(VW, y + 8 * k); g.lineTo(0, y + 8 * k); g.fill(); } }
   }
 
+  // ---------- apertura: alba, una moneta da due euro, e il chiosco spunta da lì ----------
+  const POP = 2.05;
+  function bigCoin(x, y, r, spin) { g.save(); g.translate(x, y); g.scale(Math.max(.12, Math.abs(spin)), 1); dot(1.500, 1.500, r, '#8b93a8'); dot(0, 0, r, '#dfe4ee'); dot(0, 0, r * .72, '#e3ab1c'); dot(0, -.500, r * .66, '#ffcf3a'); if (Math.abs(spin) > .35) text('2€', 0, r * .06, r * .72, '#8a5f00'); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(-r * .4, -r * .5, r * .3, r * .12, -.7, 0, 7); g.fill(); g.restore(); }
+  function opening(front) {
+    const t = S.intro; if (t === null) return; const F = -5, land = 1.2;
+    if (!front) { if (t > land && t < land + 1) { const q = t - land; g.strokeStyle = `rgba(255,236,150,${.8 * (1 - q)})`; g.lineWidth = 3 * (1 - q); g.beginPath(); g.ellipse(0, 4, 20 + q * 95, 4 + q * 17, 0, 0, 7); g.stroke(); } return; }
+    if (t > .35 && t < POP + .1) {
+      let y = F - 12, sp = 1; if (t < land) { const q = (t - .35) / (land - .35); y = F - 12 - 430 * (1 - q * q); sp = Math.cos(t * 17); } else if (t < land + .5) { const q = (t - land) / .5; y -= Math.sin(q * Math.PI) * 74; sp = Math.cos(t * 17); } else if (t < land + .78) { const q = (t - land - .5) / .28; y -= Math.sin(q * Math.PI) * 24; sp = Math.cos(t * 13); }
+      dot(0, 4, clamp(16 + (y + 17) * .03, 4, 16), 'rgba(20,20,60,.25)', 3.500); if (t < land) { g.globalAlpha = .22; for (let i = 1; i < 5; i++) bigCoin(0, y - i * 15, 15 - i * 2, sp); g.globalAlpha = 1; } bigCoin(0, y, 16, sp);
+    }
+    if (t > POP && t < POP + 1.5) for (let i = 0; i < 16; i++) { const q = t - POP, a = -Math.PI * (.1 + .8 * i / 15), v = 190 + (i * 53) % 110, x = Math.cos(a) * v * q, y = -70 + Math.sin(a) * v * q + 250 * q * q; g.globalAlpha = clamp((1.5 - q) * 3); i % 3 ? lemon(x, y, 5.500 + i % 3, q * 7 + i) : leaf(x, y, 15, q * 6 + i, '#3c9c56'); g.globalAlpha = 1; }
+  }
+  const built = () => { if (S.intro === null) return 1; const b = clamp((S.intro - POP) / .95); return b <= 0 ? 0 : b >= 1 ? 1 : 1 - Math.pow(2, -8 * b) * Math.cos(b * 11); };
+  function intro() { if (reduced) return; S.intro = 0; S.signs = 0; S.idle = false; walkers = []; tod = 1; todGoal = 1; wx = {}; gull = { t: -9 }; }
+  function endIntro() { if (S.intro === null) return; S.intro = null; S.idle = true; S.signs = 4; todGoal = .3; nextWalk = T + 1; dirty = true; }
+
   // ---------- la giornata ----------
   const LINES = { caro: ['Quanto?!', 'Troppo cara', 'Passo', 'Mamma mia', 'Vado al bar'], finita: ['Finita?!', 'Uffa', 'Di già?', 'Ma dai'], ok: ['Che buona!', 'Fresca!', 'Ne valeva la pena', 'Ancora!'] };
   // Quattro posti al banco, uno per cliente: chi arriva si ferma, paga (o resta a secco) e riparte.
@@ -334,7 +353,7 @@ const Scene = (() => {
       if (say) quiet = at + 1.5;
     }
     S.stockMax = Math.max(1, res.stock); S.stock = res.stock - res.stolen;
-    day = { res, spr, D, t: 0, i: 0, sold: 0, dear: 0, dry: 0, income: 0, coins: [], recent: [], end: D + 3.1, o, speed: o.speed || 1, tod0: .18, gulls: res.stolen ? [D * .22, D * .5, D * .78] : [], left: res.stock - res.stolen, out: 0 };
+    day = { res, spr, D, t: 0, i: 0, sold: 0, dear: 0, dry: 0, income: 0, coins: [], recent: [], end: D + 4.6, close: D + 2.1, cost: res.spendCups + res.spendSigns + res.fee + (res.rent || 0), even: 0, fin: 0, o, speed: o.speed || 1, tod0: .18, gulls: res.stolen ? [D * .22, D * .5, D * .78] : [], left: res.stock - res.stolen, out: 0 };
     walkers = []; floats = []; if (reduced) { day.speed = 9; day.spr = []; }
   }
   function tickDay(dt) {
@@ -345,8 +364,9 @@ const Scene = (() => {
       if (p.r === 'ok') { d.sold++; d.income += d.res.income / d.res.sold; d.left--; pour = 1; const f = floats[floats.length - 1]; if (f && f.a < .3) { f.c += S.price; f.s = '+' + euro(f.c); f.a = Math.min(f.a, .04); } else floats.push({ x: 14, y: -92, a: 0, c: S.price, s: '+' + euro(S.price) }); hooks.sale && hooks.sale(); }
       else if (p.r === 'finita') { d.dry++; sad = 1.4; hooks.sour && hooks.sour(); } else d.dear++;
     }
+    if (!d.even && d.cost && d.income >= d.cost) { d.even = d.t; hooks.even && hooks.even(); } if (!d.fin && d.t >= d.close) { d.fin = d.t; hooks.close && hooks.close(d.income >= d.cost); }
     if (d.left <= 0 && !d.out && d.res.stock) d.out = d.t; S.stock = d.left; pour = Math.max(0, pour - dt * d.speed * 4); sad = Math.max(0, sad - dt * d.speed);
-    const p = clamp((d.t - .4) / (d.D + 1.8)); todGoal = tod = d.tod0 + p * .82;
+    const p = clamp((d.t - .4) / (d.D + 1.6)); todGoal = tod = d.tod0 + p * .82;
     d.o.tick({ sold: d.sold, dear: d.dear, dry: d.dry, income: Math.round(d.income), left: d.left, p, passed: d.i, recent: d.recent });
     if (d.t >= d.end) { const o = d.o; day = null; S.stock = 0 + d.left; todGoal = 1; o.end(); }
   }
@@ -369,9 +389,17 @@ const Scene = (() => {
     g.strokeStyle = 'rgba(20,38,107,.55)'; g.lineWidth = 1.2; rr(-12, -27, 24, 27, 5); g.stroke(); box(-13, -30, 26, 4, '#ffffff', 2); g.strokeRect(-13, -30, 26, 4); box(-9, -24, 2.6, 18, 'rgba(255,255,255,.8)', 1.3); g.restore();
   }
   function soldOut() { const q = clamp((day.t - day.out) * 4), s = q * (1 + .3 * Math.max(0, 1 - (day.t - day.out) * 2.5)); g.save(); g.translate(0, -140); g.rotate(-.07); g.scale(s, s); box(-49, -17, 100, 36, 'rgba(20,20,60,.3)', 8); box(-51, -20, 102, 36, '#e5432f', 8); g.strokeStyle = '#ffffff'; g.lineWidth = 2; rr(-47.5, -16.5, 95, 29, 5.5); g.stroke(); text('Finita!', 0, -1.4, 22, '#ffffff', DISPLAY); g.restore(); }
+  function sparkle(x, y, q, n, R) { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .3, d = R * (1 - Math.pow(1 - q, 3)), z = 4.500 * (1 - q); poly([[x + Math.cos(a) * d, y + Math.sin(a) * d - z], [x + Math.cos(a) * d + z * .35, y + Math.sin(a) * d], [x + Math.cos(a) * d, y + Math.sin(a) * d + z], [x + Math.cos(a) * d - z * .35, y + Math.sin(a) * d]], i % 2 ? '#ffffff' : C.lemon); } }
+  function sign(s, x, y, size, fill, edge) { g.font = `800 ${size}px Gabarito,system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = size * .26; g.strokeStyle = edge; g.strokeText(s, x, y); g.fillStyle = fill; g.fillText(s, x, y); }
+  function moments() { // i due momenti della giornata: spese coperte, e la chiusura
+    const Y = -Math.max(200, Math.min(258, (oy - reg.t) / k - 30)), d = day; if (d.even && !d.fin) { const q = (d.t - d.even) / 1.7; if (q < 1) { const s = clamp(q * 8) * (1 + .25 * Math.max(0, 1 - q * 5)); sparkle(14, -80, clamp(q * 1.500), 12, 62); g.save(); g.globalAlpha = clamp((1 - q) * 4); g.translate(0, Y + 22 - q * 14); g.scale(s, s); sign('Spese coperte!', 0, 0, 23, '#ffffff', '#1b8a4b'); g.restore(); } }
+    if (!d.fin) return; const t = d.t - d.fin, net = Math.round(d.income) - d.cost, win = net >= 0, s = clamp(t * 5) * (1 + .3 * Math.max(0, 1 - t * 3)), str = (net > 0 ? '+' : net < 0 ? '−' : '') + euro(Math.abs(net)) + ' €';
+    if (win && net > 0) for (let i = 0; i < 18; i++) { const q = t - i * .045; if (q < 0 || q > 1.700) continue; const v = (i % 2 ? 1 : -1) * (25 + (i * 37) % 95), x = 14 + v * q, y = -86 - 215 * q + 215 * q * q; coin(x, y, Math.cos(q * 10 + i)); }
+    g.save(); g.translate(0, Y); g.scale(s, s); sign(str, 0, 0, Math.min(48, 330 / str.length * 1.250), '#ffffff', win ? '#1b8a4b' : '#c9301a'); sign(win ? 'guadagno di oggi' : 'oggi in perdita', 0, 33, 14.500, '#ffffff', win ? '#1b8a4b' : '#c9301a'); g.restore();
+  }
   function lane(dt) {
     const rainy = S.weather === 'temporale', L = [], talk = [];
-    if (day) { jar(); if (day.out) soldOut(); for (const s of day.spr) {
+    if (day) { jar(); if (day.out && !day.fin) soldOut(); for (const s of day.spr) {
       const t = day.t, in0 = s.at - (s.early || 0), out0 = s.at + s.wait; let x, still = false, dir = s.dir, y = s.y; const paid = s.r === 'ok' && t > s.at + .42;
       if (t < in0) x = s.stop - dir * s.v * (in0 - t); else if (t < out0) { x = s.stop; still = true; } else { if (s.r === 'finita') dir = -dir; x = s.stop + dir * s.v * (t - out0); if (s.r === 'ok') y = s.y + clamp((t - out0) * 2) * 26; }
       if (Math.abs(x) > half + 50) continue; const wk = x / 6.4 * dir / s.look.sc, jump = paid ? Math.max(0, Math.sin((t - s.at - .42) * 9)) * (t < out0 ? 5 : 0) : 0, h = 82 * s.look.sc + (rainy ? 30 : 0), shake = s.r !== 'ok' && still && t > s.at ? Math.sin((t - s.at) * 26) * 1.5 : 0;
@@ -402,6 +430,7 @@ const Scene = (() => {
   function draw(dt) {
     g = cx; if (day) tickDay(dt); if (!VW) return;
     const e = reduced ? 1 : 1 - Math.pow(.0025, dt); let mv = 0; for (const i in reg) { mv += Math.abs(goal[i] - reg[i]); reg[i] = lerp(reg[i], goal[i], e); } if (mv > 1) dirty = true;
+    if (S.intro !== null) { const a = S.intro; S.intro += dt; if (a < 1.2 && S.intro >= 1.2) { cat.awake = 3; hooks.clink && hooks.clink(); } if (a < 1.75 && S.intro >= 1.75) todGoal = .3; if (S.intro > 4.4) endIntro(); }
     tod = lerp(tod, todGoal, reduced ? 1 : 1 - Math.pow(.18, dt)); if (cat.awake > 0) cat.awake -= dt;
     const vw = reg.r - reg.l, vh = reg.b - reg.t; k = clamp(Math.min(vh / 292, vw / 330), .55, 3); ox = (reg.l + reg.r) / 2; const slack = Math.max(0, vh - 292 * k); oy = reg.b - 64 * k - slack * .3; half = Math.max(ox, VW - ox) / k; const vis = vw / 2 / k;
     g.setTransform(dpr, 0, 0, dpr, 0, 0); const L = look(); sky(L);
@@ -412,14 +441,16 @@ const Scene = (() => {
     g.fillStyle = css(L.bot, .14 + L.night * .1); g.fillRect(0, 0, VW, oy);
     if (L.a > .01) { g.fillStyle = css(L.amb, L.a); g.fillRect(0, 0, VW, oy); }
     g.save(); g.translate(ox, oy); g.scale(k, k); if (L.night > .05) { g.globalAlpha = L.night; g.drawImage(art.lights, 34, -290, 620, 290); g.globalAlpha = 1; }
-    terrace(); half = Math.max(165, cat0); posters(); extras(); kiosk(); gear(true); broken(); g.restore();
+    terrace(); half = Math.max(165, cat0); posters(); extras(); opening(false); const up = built(); if (up > .01) { g.save(); g.scale(.55 + .45 * up, up); kiosk(); gear(true); broken(); g.restore(); } g.restore();
     if (L.night > .05 || L.a > .12) { g.fillStyle = css(L.amb, Math.min(.26, L.a * .65)); g.fillRect(0, 0, VW, VH); }
     g.save(); g.translate(ox, oy); g.scale(k, k);
-    if (L.night > .1) { const gl = g.createRadialGradient(0, -80, 6, 0, -80, 130); gl.addColorStop(0, `rgba(255,214,120,${.42 * L.night})`); gl.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = gl; g.fillRect(-130, -210, 260, 260); for (let i = 0; i < 9; i++) { dot(-80 + i * 20, -112 + Math.sin(i) * 1.4, 5, `rgba(255,220,130,${.35 * L.night})`); dot(-80 + i * 20, -112 + Math.sin(i) * 1.4, 2, `rgba(255,246,205,${L.night})`); } }
-    half = Math.max(half, full); lane(dt); half = Math.max(165, cat0); if (!reduced) gulls(dt); g.restore();
+    if (L.night > .1 && built() > .9) { const gl = g.createRadialGradient(0, -80, 6, 0, -80, 130); gl.addColorStop(0, `rgba(255,214,120,${.42 * L.night})`); gl.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = gl; g.fillRect(-130, -210, 260, 260); for (let i = 0; i < 9; i++) { dot(-80 + i * 20, -112 + Math.sin(i) * 1.4, 5, `rgba(255,220,130,${.35 * L.night})`); dot(-80 + i * 20, -112 + Math.sin(i) * 1.4, 2, `rgba(255,246,205,${L.night})`); } }
+    half = Math.max(half, full); lane(dt); opening(true); half = Math.max(165, cat0); if (!reduced) gulls(dt); g.restore();
     weatherFx(dt);
-    const bs = clamp(k * .95, .7, 1.7), sw = reduced ? 0 : Math.sin(T * (S.event === 'vento' ? 4 : .8)) * (S.event === 'vento' ? .05 : .018);
-    const by = reg.t + 34; g.save(); g.translate(0, by); g.rotate(sw); g.drawImage(art.branch, -14 * bs, -10 * bs, 152 * bs, 92 * bs); g.restore(); if (VW > 760) { g.save(); g.translate(VW, by - 30); g.scale(-1, 1); g.rotate(-sw * .8); g.drawImage(art.branch, -14 * bs, -10 * bs, 152 * bs * 1.1, 92 * bs * 1.1); g.restore(); }
+    // il ramo entra da destra: a sinistra restano liberi sole, nuvole e pioggia
+    const bs = clamp(k * .8, .62, 1.5), sw = reduced ? 0 : Math.sin(T * (S.event === 'vento' ? 4 : .8)) * (S.event === 'vento' ? .05 : .018);
+    g.save(); g.translate(VW + 6, reg.t + (VW > 860 ? -18 : 16)); g.scale(-1, 1); g.rotate(sw); g.drawImage(art.branch, -30 * bs, -34 * bs, 200 * bs, 140 * bs); g.restore();
+    if (day) { g.save(); g.translate(ox, oy); g.scale(k, k); moments(); g.restore(); } // cifre sempre davanti a tutto
   }
   function resize() { dpr = Math.min(2, window.devicePixelRatio || 1); VW = cv.clientWidth; VH = cv.clientHeight; cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr); dirty = true; }
   function init(c, o = {}) {
@@ -434,5 +465,5 @@ const Scene = (() => {
     if (gull.t >= 0 && !gull.steal && Math.hypot(u - gull.x, v - gull.y) < 34) { gull.t = Math.min(.95, gull.t + .05); return 'gabbiano'; }
     if (Math.abs(u) < 80 && v < -58 && v > -120) { pour = 1; return 'banco'; } return null;
   }
-  return { init, region, set, hit, day: startDay, speed: n => { if (day) day.speed = n; }, skip: () => { if (day) { day.speed = 400; } }, clock: (v, now) => { todGoal = v; if (now) tod = v; dirty = true; }, busy: () => !!day, stop: () => { day = null; floats = []; }, _S: S };
+  return { init, region, set, hit, intro, endIntro, opening: () => S.intro !== null, day: startDay, speed: n => { if (day) day.speed = n; }, skip: () => { if (day) { day.speed = 400; } }, clock: (v, now) => { todGoal = v; if (now) tod = v; dirty = true; }, busy: () => !!day, stop: () => { day = null; floats = []; }, _S: S };
 })();

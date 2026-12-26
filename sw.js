@@ -1,5 +1,5 @@
 /* Prima la rete, chiedendo sempre a GitHub se c'è una versione nuova; se manca internet, la copia salvata. */
-const CACHE = 'due-euro-6', FILES = ['./', 'engine.js', 'art.js', 'audio.js', 'duel.js', 'net.js', 'scene.js', 'app.js', 'intro.js', 'fonts/shrikhand.woff2', 'fonts/gabarito.woff2', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+const CACHE = 'due-euro-7', FILES = ['./', 'engine.js', 'art.js', 'audio.js', 'duel.js', 'net.js', 'scene.js', 'app.js', 'fonts/shrikhand.woff2', 'fonts/gabarito.woff2', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('due-euro-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 const saved = r => caches.match(r, { ignoreSearch: true }).then(x => x || (r.mode === 'navigate' ? caches.match('./') : Response.error()));

@@ -49,6 +49,25 @@ const Duel = (() => {
     if (done) { if (trace.length) trace[trace.length - 1] = g.cash; while (trace.length < g.set.days) trace.push(g.cash); }
     return { done, cash: g.cash, eff: s.eff, rank: s.rank, trace, unsold: s.unsold, dry: s.dry, sold: s.sold, day: b ? b.day + 1 : 0, top: b ? b.profit : 0, loan: g.loan > 0 };
   }
+  // il racconto della partita: scelte, imprevisti e notti, ricostruiti dalle mosse. sera: l'ultimo giorno è giocato ma non è ancora passata la notte
+  function diary(G, sera) {
+    const g = E.newGame({ mode: G.mode, set: G.set, code: G.code }), list = [], mv = [...(G.moves || []), G.buf || '']; const add = (t, o) => list.push({ d: g.day, t, ...o });
+    try {
+      mv.forEach((x, n) => {
+        const m = /^([A-Z]*)(?:([0-9a-z]+)\.([0-9a-z]+)\.([0-9a-z]+))?$/.exec(x); if (!m || g.over) return;
+        for (let q = 0; q < m[1].length; q++) {
+          const ch = m[1][q], c0 = g.cash;
+          if (ch === 'Y' || ch === 'N') { const c = E.card(g); if (!c || !E.choose(g, ch === 'Y')) throw 0; const w = ch === 'Y' ? c.a : c.b; add('scelta', { ic: c.ic, head: c.head, pick: w.t, sub: w.s, cash: g.cash - c0 }); }
+          else if (ch === 'P') E.repair(g, SHOP[m[1][++q]]); else if (ch === 'L') { E.lend(g); add('notte', { ic: 'moneta', good: true, text: `Nonna Pina ti ha prestato ${((g.cash - c0) / 100).toFixed(2).replace('.', ',')} €.` }); } else if (SHOP[ch]) E.buy(g, SHOP[ch]);
+        }
+        if (!m[2]) return; const k = g.week[g.day].event; if (k) { const e = E.strong(E.ev(k), g.set.strong); add('evento', { ic: k, good: e.good, head: e.name, text: e.text, big: !!E.BIG[k] }); }
+        const { rec } = E.play(g, { cups: parseInt(m[2], 36), price: parseInt(m[3], 36) * 5, signs: parseInt(m[4], 36) });
+        if (rec.bet) add('notte', { ic: 'corsa', good: rec.bet.x > 0, text: `Scommessa ${rec.bet.x > 0 ? 'vinta' : 'persa'}: ${rec.sold} venduti su ${rec.bet.n}.` }); if (rec.seized) add('notte', { ic: rec.seized, good: false, text: `Il Comune si è preso: ${E.SHOP[rec.seized].name}.` });
+        if (sera && n === mv.length - 2) return; E.nextDay(g); for (const w of g.news || []) add('notte', { ic: w.ic, good: w.good, text: w.t });
+      });
+    } catch (e) { /* mosse di una versione vecchia: si racconta fin dove si riesce */ }
+    return list;
+  }
   // chi ha finito è in classifica; gli altri seguono, dal più avanti al più indietro
   function board(d) {
     const all = d.e.map(x => ({ ...x, ...(replay(d, x.k) || { bad: true }) })).filter(x => !x.bad), done = all.filter(x => x.done).sort((a, b) => b.cash - a.cash || b.eff - a.eff || (a.i < b.i ? -1 : 1));
@@ -79,6 +98,6 @@ const Duel = (() => {
     if (old) old.k = o.k; else if (d.e.length < MAX) d.e.push({ i: id, n, k: o.k }); else return null; d.at = Date.now(); return { id, n: old ? old.n : n, joined: !old, done: res.done, day: res.trace.length, cash: res.cash };
   }
   const create = (m, code, set, by) => ({ ...make(m, code, set), by: by || '' });
-  return { V, MAX, MODE, TAG, create, tag, rules, fresh, move, newId, cleanName, replay, board, evening, prizes, parse, info, entry, readInfo, accept };
+  return { V, MAX, MODE, TAG, create, tag, rules, fresh, move, newId, cleanName, replay, board, diary, evening, prizes, parse, info, entry, readInfo, accept };
 })();
 if (typeof module !== 'undefined') module.exports = Duel;

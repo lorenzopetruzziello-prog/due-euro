@@ -1,7 +1,7 @@
 /* Due euro — interfaccia, salvataggi, nonna. Il modello sta in engine.js, la piazza in scene.js. */
 {
   const E = Engine, $ = id => document.getElementById(id), KEY = 'due-euro-v1';
-  const eur = c => (c < 0 ? '−' : '') + (Math.abs(c) / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
+  const eur = c => (c < 0 ? '−' : '') + (Math.abs(c) / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '\u00a0€';
   const signed = c => (c > 0 ? '+' : '') + eur(c), pct = v => Math.round(v * 100) + '%';
   const n1 = (n, s, p) => n + ' ' + (n === 1 ? s : p), pick = a => a[Math.floor(Math.random() * a.length)];
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -33,7 +33,7 @@
   }
 
   // ---------- stato ----------
-  let G = null, view = 'home', dec = { cups: 6, price: 100, signs: 1 }, lastPlay = null, undo = null, hold = 0;
+  let G = null, view = 'home', dec = { cups: 6, price: 100, signs: 1 }, lastPlay = null, undo = null;
   const setFor = m => m === 'mia' ? { ...E.settingsFor('classica'), ...(store.custom || {}) } : E.settingsFor(m);
   const finger = s => { let h = 5381; for (const ch of JSON.stringify(Object.keys(s).sort().map(k => s[k]))) h = (h * 33 ^ ch.charCodeAt(0)) >>> 0; return h.toString(36); };
   const recKey = (m, s) => m === 'mia' ? 'mia-' + finger(s) : m === 'maratona' && s.grow ? 'maratona2' : m; // la vecchia Maratona aveva altre regole
@@ -46,7 +46,8 @@
   // ---------- viste ----------
   function show(v) { view = v; for (const s of ['home', 'plan', 'live', 'report', 'final']) $(s).hidden = s !== v; $('logo').hidden = v !== 'home'; $('plate').hidden = v === 'home'; $('body').scrollTop = 0; hud(); requestAnimationFrame(frame); }
   function frame() {
-    const w = innerWidth, h = innerHeight, wide = w >= 860, p = $('panel').getBoundingClientRect(), hb = view === 'home' ? $('logo').getBoundingClientRect().bottom - (wide ? 40 : 2) : $('hud').getBoundingClientRect().bottom;
+    const w = innerWidth, h = innerHeight, wide = w >= 860, el = $('panel'), gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gap')) || 0, p = { top: h + gap - el.offsetHeight, left: w - 24 - el.offsetWidth }, hb = view === 'home' ? $('logo').getBoundingClientRect().bottom - (wide ? 40 : 2) : $('hud').getBoundingClientRect().bottom;
+    if (document.body.classList.contains('intro')) { const u = h * .1 + $('logo').offsetHeight; return Scene.region({ l: 0, t: Math.min(u, h * .4), r: w, b: h + gap - Math.max(64, h * .1) }); }
     Scene.region(wide ? { l: 0, t: Math.min(hb, h * .4), r: p.left - 10, b: h } : { l: 0, t: Math.min(hb, p.top - 150), r: w, b: p.top + 4 });
   }
   let cashShown = 200, cashRaf = 0;
@@ -76,7 +77,7 @@
     $('b-play').innerHTML = on ? `Continua<small>${G.duel ? 'Sfida ' + G.duel : modeName(G.mode)}, giorno ${Math.min(G.day + 1, G.set.days)} di ${G.set.days}, ${eur(G.cash)} in cassa</small>` : 'Gioca'; $('b-new').hidden = !on;
     const wait = Object.values(store.duels).filter(d => d.game).length; $('b-duel').innerHTML = Art.svg('sfida') + `<span>Sfida gli amici${on ? '' : `<small>${wait ? n1(wait, 'sfida da finire', 'sfide da finire') : 'Un codice, una classifica'}</small>`}</span>`;
     $('b-help').innerHTML = Art.svg('aiuto') + '<span>Come si gioca</span>'; $('b-medals').innerHTML = Art.svg('parete') + `<span>Maioliche<small>${got} su ${Object.keys(MEDALS).length}</small></span>`;
-    Scene.stop(); Scene.set({ weather: 'sole', temp: 28, event: null, up: [], price: 100, stock: 9, stockMax: 9, signs: 4, idle: true }); Scene.clock(.3);
+    Scene.stop(); Scene.set({ weather: 'sole', temp: 28, risk: 0, event: null, up: [], price: 100, stock: 9, stockMax: 9, signs: 4, idle: true }); Scene.clock(.3);
   }
   function modes() {
     $('c-modes').innerHTML = MODEKEYS.map(m => `<button class="mode" data-m="${m}" aria-pressed="${m === store.mode}">${modeCard(m, '<i></i>')}</button>`).join('') + `<div class="end">${store.mode === 'mia' ? '<button class="alt" data-go="rules">Modifica le tue regole</button>' : ''}<button class="big" data-go="play">Gioca: ${modeName(store.mode)}</button>${playing() ? `<p>${G.duel ? 'La sfida in corso resta salvata in Sfida gli amici.' : 'La partita in corso verrà sostituita.'}</p>` : ''}</div>`;
@@ -89,60 +90,101 @@
   }
 
   // ---------- mattina ----------
-  function strip2() { // capitolo o fama, affitto, giorni segnati, effetti in corso
-    const el = $('st'); el.hidden = !E.long(G.set); if (el.hidden) return; const o = [], due = E.rent(G), nx = E.ahead(G), W = { verdi: 'Limoni acerbi', pullman: 'Turisti in sconto', sagra: 'Posto alla sagra', nipote: 'Aiuta tuo nipote', sonno: 'Hai dormito qui', mare: 'Mare grosso' };
-    if (G.set.story) { o.push(`<b>${E.CHAPTERS[E.chapter(G)].name}</b>`); o.push(due ? `Suolo pubblico stasera: <b>${eur(due)}</b>` : E.sd(G) < 4 ? 'Suolo pubblico: ancora gratis' : 'Suolo pubblico già pagato'); } else o.push(`<b>${E.LEVELS[E.level(G.fame)][1]}</b>`);
-    if (nx) o.push(`${E.ev(nx.k).name} <b>${nx.n === 1 ? 'domani' : `tra ${nx.n} giorni`}</b>`); for (const f of E.live(G, G.day)) if (W[f.k]) o.push(`${W[f.k]}: <b>${f.to === G.day ? 'ultimo giorno' : `ancora ${f.to - G.day + 1} giorni`}</b>`); if (G.bet) o.push(`Scommessa: vendi almeno <b>${G.bet.n}</b> bicchieri`);
-    el.innerHTML = o.map(x => `<span>${x}</span>`).join('');
+  // una striscia sola: la cosa più importante di oggi, e accanto i simboli di tutto il resto. Un tocco apre la situazione
+  const FXN = { verdi: ['limoni', 'Limoni acerbi'], pullman: ['gita', 'Turisti in sconto'], sagra: ['mercatino', 'Posto alla sagra'], nipote: ['gente', 'Aiuta tuo nipote'], sonno: ['occhio', 'Hai dormito al chiosco'], mare: ['mareggiata', 'Aperto con la mareggiata'], ricetta: ['goccia', 'La ricetta di nonna Pina'] };
+  function strip2() {
+    const el = $('ev'), ev = evSeen(G), all = E.long(G.set); el.hidden = !ev && !all; if (el.hidden) return; const nx = all && E.ahead(G), due = E.rent(G), L = [];
+    if (ev) { const e = E.strong(E.ev(ev), G.set.strong); L.push([ev, e.head, e.text, e.good ? '' : ' bad']); }
+    if (all) {
+      if (G.bet) L.push(['corsa', `Scommessa: vendi almeno ${G.bet.n} bicchieri`, `In palio ${eur(G.bet.x)}`, ' calm']);
+      if (nx && !ev) L.push([nx.k, `${E.ev(nx.k).name} ${nx.n === 1 ? 'domani' : `tra ${nx.n} giorni`}`, E.strong(E.ev(nx.k), G.set.strong).text, ' calm']);
+      if (G.set.story) L.push([E.CHAPTERS[E.chapter(G)].ic, E.CHAPTERS[E.chapter(G)].name, due ? `Suolo pubblico stasera: ${eur(due)}` : G.freeTill >= G.day ? 'Suolo pubblico già pagato' : 'Suolo pubblico ancora gratis', ' calm']); else L.push(['corona', E.LEVELS[E.level(G.fame)][1], `Livello di fama ${E.level(G.fame) + 1} su 5`, ' calm']);
+      for (const f of E.live(G, G.day)) if (FXN[f.k]) L.push([FXN[f.k][0]]); for (const l of G.later || []) L.push([l.k === 'tv' ? 'passaparola' : 'moneta']); if (nx && ev) L.push([nx.k]); if (G.thief === G.day) L.push(['occhio']);
+    }
+    const [m, ...o] = L, show2 = o.slice(0, o.length > 3 ? 2 : 3); el.className = 'ev' + m[3];
+    el.innerHTML = Art.svg(m[0]) + `<div><b>${m[1]}</b><span>${m[2]}</span></div><i>${show2.map(x => Art.svg(x[0])).join('')}${o.length > show2.length ? `<u>+${o.length - show2.length}</u>` : ''}</i>`;
   }
+  const newsList = () => (G.news || []).map(n => `<p class="${n.good ? 'g' : 'b'}">${Art.svg(n.ic)}<span>${n.t}</span></p>`).join('');
   function shopBtn() { const bad = G.hp ? G.up.filter(k => G.hp[k] === 0).length : 0, risk = G.hp ? G.up.filter(k => E.breakRisk(G, k) > 0).length : 0; $('b-shop').innerHTML = Art.svg('bottega') + (bad ? `<em>${n1(bad, 'rotto', 'rotti')}</em>` : risk ? '<em>Ripara</em>' : 'Bottega'); }
+  // ---------- situazione: tutto quello che è in corso, in arrivo e deciso ----------
+  function fxText(f) { const o = [], q = v => Math.round(Math.abs(v - 1) * 100) + '%'; if (f.people) o.push(`${q(f.people)} di gente in ${f.people > 1 ? 'più' : 'meno'}`); if (f.wtp) o.push(`la gente paga il ${q(f.wtp)} in ${f.wtp > 1 ? 'più' : 'meno'}`.replace('il 8%', 'l\u20198%')); if (f.cost) o.push(`ogni bicchiere costa ${Math.abs(f.cost)} cent in ${f.cost > 0 ? 'più' : 'meno'}`); if (f.wear) o.push('gli attrezzi si consumano il triplo'); return o.join(', ').replace(/^./, c => c.toUpperCase()); }
+  function situa() {
+    const g = G, sera = g.phase === 'sera', it = (ic, h, t, side, c) => `<div class="si ${c || ''}">${Art.svg(ic)}<div><b>${h}</b>${t ? `<small>${t}</small>` : ''}</div>${side ? `<span>${side}</span>` : ''}</div>`, now = [], left = n => n === 1 ? 'ultimo giorno' : `ancora ${n} giorni`, inD = n => n <= 0 ? 'oggi' : n === 1 ? 'domani' : `tra ${n} giorni`;
+    const ev = sera ? evOf(g) : evSeen(g); if (ev) { const e = E.strong(E.ev(ev), g.set.strong); now.push(it(ev, e.name, e.text, 'oggi', e.good ? 'g' : 'b')); }
+    if (E.long(g.set)) {
+      for (const f of E.live(g, g.day)) if (FXN[f.k]) now.push(it(FXN[f.k][0], FXN[f.k][1], fxText(f), f.to > g.set.days ? 'per sempre' : left(f.to - g.day + 1), f.people < 1 || (f.wtp < 1 && !(f.people > 1)) ? 'b' : 'g'));
+      if (g.bet) now.push(it('corsa', 'Scommessa col rivale', `Vendi almeno ${g.bet.n} bicchieri: vinci ${eur(g.bet.x)}, altrimenti li perdi`, 'oggi')); if (g.thief === g.day) now.push(it('occhio', 'Ladro in giro', E.has(g, 'cassaforte') ? 'La cassaforte ti protegge' : '4 volte su 10 stanotte sparisce un terzo della cassa', 'stanotte', E.has(g, 'cassaforte') ? 'g' : 'b'));
+      for (const l of g.later || []) now.push(l.k === 'tv' ? it('passaparola', 'Puntata in televisione', 'Se va in onda, la fama fa un balzo', inD(l.day - g.day)) : it('moneta', 'I soldi dello zio Carmine', 'Se torna, torna con più del doppio', inD(l.day - g.day)));
+      if (g.set.story) { const a = E.rent(g), nx = g.day + 1 < g.set.days ? E.rent(g, g.day + 1) : 0; now.push(it('vigile', 'Suolo pubblico', a ? `${nx ? `Domani sera ${eur(nx)}. ` : ''}Se non paghi, il Comune si prende un attrezzo` : g.freeTill >= g.day ? `Non paghi fino al giorno ${g.freeTill + 1} compreso` : 'Si comincia a pagare dal quinto giorno', a ? eur(a) : 'gratis', a ? 'b' : 'g')); }
+      if (g.set.grow) now.push(it('corona', E.LEVELS[E.level(g.fame)][1], `Passa ${g.fame.toFixed(1).replace('.', ',')} volte la gente dell\u2019inizio, e accetta prezzi ${g.fame >= 1 ? 'più alti' : 'più bassi'} del ${Math.round(Math.abs(g.fame - 1) * 13)}%`, E.level(g.fame) < 4 ? `livello ${E.level(g.fame) + 1} di 5` : 'al massimo', g.fame >= 1 ? 'g' : 'b'));
+      const inf = E.inflation(g); if (inf) now.push(it('limoni', 'Rincaro dei limoni', g.up.includes('contratto') ? 'Bloccato dal contratto col contadino' : 'Continua a salire piano piano', `+${inf} cent`, g.up.includes('contratto') ? 'g' : 'b'));
+    }
+    if (g.carry) now.push(it('frigo', 'Nel frigo', 'Limonata salvata ieri, già pagata', n1(g.carry, 'bicchiere', 'bicchieri'), 'g')); if (g.loan) now.push(it('cuore', 'Prestito di nonna Pina', E.long(g.set) ? `Se lo riprende appena hai ${eur(g.loan * 4)}` : 'Se lo riprende a fine partita', eur(g.loan), 'b'));
+    const big = g.week.map((d, i) => d.big ? [i, d.event] : null).filter(Boolean), log = Duel.diary(g, sera), pick = log.filter(x => x.t === 'scelta').reverse(), rest = log.filter(x => x.t !== 'scelta').reverse();
+    $('c-situa').innerHTML = `<h3 style="margin-top:4px">In corso</h3>${now.join('') || '<p>Oggi niente di particolare.</p>'}`
+      + (big.length ? `<h3>Giorni segnati</h3>${big.map(([i, k]) => it(k, E.ev(k).name, E.strong(E.ev(k), g.set.strong).text, i < g.day ? 'passato' : `giorno ${i + 1}<br>${inD(i - g.day)}`, i < g.day ? 'old' : '')).join('')}` : '')
+      + (E.long(g.set) ? `<h3>Le tue scelte</h3>${pick.map(x => it(x.ic, x.head, `<strong>${x.pick}.</strong> ${x.sub}`, `giorno ${x.d + 1}${x.cash ? `<br>${signed(x.cash)}` : ''}`)).join('') || '<p>Non hai ancora dovuto scegliere niente.</p>'}` : '')
+      + `<h3>Cosa è successo</h3>${rest.map(x => x.t === 'evento' ? it(x.ic, x.head, x.text, `giorno ${x.d + 1}`, x.good ? 'g' : 'b') : it(x.ic, x.text, '', `giorno ${x.d + 1}`, x.good ? 'g' : 'b')).join('') || '<p>Ancora nessun imprevisto.</p>'}`;
+  }
   // carte: il capitolo che comincia, poi la scelta del giorno
   function cards() {
-    if (view !== 'plan' || !E.long(G.set)) return; const c = E.chapter(G), d = $('d-card'); if (d.open) return;
+    if (view !== 'plan' || !E.long(G.set)) return; const c = E.chapter(G), d = $('d-card'); if (d.open) return; const nw = G.told !== G.day ? newsList() : ''; G.told = G.day;
     if (c >= 0 && G.seen !== c) { const ch = E.CHAPTERS[c]; $('c-card').innerHTML = `${Art.tile(ch.ic)}<p class="cap">Capitolo ${c + 1} di 5</p><h2 id="t-card" tabindex="-1">${ch.name}</h2><p>${ch.text}</p><ul>${ch.list.map(x => `<li>${x}</li>`).join('')}</ul><button class="big" data-c="go">Avanti</button>`; d.dataset.k = 'cap'; }
     else if (G.set.grow && !G.seen) { $('c-card').innerHTML = `${Art.tile('corona')}<p class="cap">Maratona</p><h2 id="t-card" tabindex="-1">Diventa una leggenda</h2><p>Qui la fama non si ferma. Più sale, più gente passa e più accetta prezzi alti.</p><ul><li>Ogni livello di fama porta attrezzi nuovi in bottega</li><li>Se da famoso lasci la gente a secco o esageri col prezzo, cadi più in fretta</li></ul><button class="big" data-c="go">Avanti</button>`; d.dataset.k = 'cap'; }
-    else { const b = E.card(G); if (!b) return; $('c-card').innerHTML = `${Art.tile(b.ic)}<h2 id="t-card" tabindex="-1">${b.head}</h2><p>${b.text}</p><p class="cap">In cassa hai ${eur(G.cash)}</p><div class="ways"><button data-c="Y" ${b.a.ok ? '' : 'disabled'}><b>${b.a.t}</b><span>${b.a.ok ? b.a.s : 'Non hai abbastanza soldi'}</span></button><button data-c="N"><b>${b.b.t}</b><span>${b.b.s}</span></button></div>`; d.dataset.k = 'bivio'; }
+    else { const b = E.card(G); if (!b) { if (nw) toast(`<div class="nw">${nw}</div>`, 4600); return; } $('c-card').innerHTML = `${Art.tile(b.ic)}<h2 id="t-card" tabindex="-1">${b.head}</h2><p>${b.text}</p><p class="cap">In cassa hai ${eur(G.cash)}</p><div class="ways"><button data-c="Y" ${b.a.ok ? '' : 'disabled'}><b>${b.a.t}</b><span>${b.a.ok ? b.a.s : 'Non hai abbastanza soldi'}</span></button><button data-c="N"><b>${b.b.t}</b><span>${b.b.s}</span></button></div>`; d.dataset.k = 'bivio'; }
+    if (nw) $('c-card').insertAdjacentHTML('afterbegin', `<div class="nw">${nw}</div>`);
     Sound.fx('paper'); d.showModal(); d.scrollTop = 0; $('t-card').focus({ preventScroll: true });
   }
   $('d-card').addEventListener('cancel', e => e.preventDefault());
   $('c-card').onclick = e => {
     const b = e.target.closest('[data-c]'); if (!b || b.disabled) return; const c = b.dataset.c, before = G.cash, k = E.bivio(G);
     if (c === 'go') { G.seen = G.set.story ? E.chapter(G) : true; Sound.fx('tap'); save(); $('d-card').close(); return cards(); }
-    if (!E.choose(G, c === 'Y')) return; act(c); Sound.fx(G.cash > before ? 'coin' : c === 'Y' ? 'buy' : 'tap'); $('d-card').close(); if (E.shut(G)) dec = { cups: 0, price: dec.price, signs: 0 }; clampDec(); save(); hud(); strip2(); paint();
+    if (!E.choose(G, c === 'Y')) return; act(c); Sound.fx(G.cash > before ? 'coin' : c === 'Y' ? 'buy' : 'tap'); $('d-card').close(); if (E.shut(G)) dec = { cups: 0, price: dec.price, signs: 0 }; { const c0 = dec.cups; clampDec(); block = dec.cups < c0 && !E.shut(G) ? `Con i soldi rimasti prepari ${n1(dec.cups, 'bicchiere', 'bicchieri')}.` : ''; } rescale(); save(); hud(); strip2(); paint();
     if (k === 'mare' && E.shut(G)) toast(Art.svg('mareggiata') + '<span>Tutto al riparo<small>Oggi il chiosco resta chiuso.</small></span>', 3000); else if (G.cash !== before) toast(`<span>${signed(G.cash - before)}</span>`, 1600);
   };
   function morning() {
     if (E.broke(G) && G.day < G.set.days) return bust();
-    const d = G.week[G.day], ev = evSeen(G); clampDec(); save(); show('plan'); lastPlay = null;
+    const d = G.week[G.day], ev = evSeen(G); block = ''; clampDec(); rescale(); save(); show('plan'); lastPlay = null;
     const w = E.WEATHER[d.forecast], nx = G.week[G.day + 1];
     $('fc').innerHTML = Art.svg(d.forecast) + `<div><b>${w.name}, ${d.ftemp} °C</b><span>${d.risk ? `${pct(d.risk)} di rischio ${d.alt === 'temporale' ? 'temporale' : 'nuvole'}` : 'Previsione certa'}</span></div>` + (nx ? `<div class="tm"><span>Domani</span><b>${E.WEATHER[nx.forecast].name.replace('Caldo torrido', 'Torrido')} ${nx.ftemp}°</b></div>` : '<div class="tm"><span>Domani</span><b>Fine</b></div>');
-    $('ev').hidden = !ev; if (ev) { const e = E.strong(E.ev(ev), G.set.strong); $('ev').className = 'ev' + (e.good ? '' : ' bad'); $('ev').innerHTML = Art.svg(ev) + `<div><b>${e.head}</b><span>${e.text}</span></div>`; }
+    strip2();
     $('b-shop').hidden = !G.set.shop; shopBtn(); $('b-notes').innerHTML = Art.svg('taccuino') + 'Taccuino';
-    $('news').innerHTML = (G.news || []).map(n => `<p class="${n.good ? 'g' : 'b'}">${Art.svg(n.ic)}<span>${n.t}</span></p>`).join(''); $('news').hidden = !(G.news || []).length; strip2();
-    Scene.set({ weather: d.forecast, temp: d.ftemp, event: lookOf(ev), ...scenario(G), idle: true }); Scene.clock(.24); paint(); setTimeout(cards, 350);
+    Scene.set({ weather: d.forecast, temp: d.ftemp, risk: d.alt === 'temporale' ? d.risk : 0, event: lookOf(ev), ...scenario(G), idle: true }); Scene.clock(.24); paint(); setTimeout(cards, 350);
   }
-  const priceMax = () => G.set.strong ? 500 : 300;
-  function clampDec(k) {
-    if (E.shut(G)) { dec.cups = dec.signs = 0; return; }
-    const { unit } = E.limits(G); dec.signs = Math.max(0, Math.min(10, Math.round(dec.signs) || 0)); dec.price = Math.max(5, Math.min(priceMax(), Math.round(dec.price / 5) * 5 || 5));
-    dec.signs = Math.min(dec.signs, Math.floor(G.cash / G.set.sign)); if (k === 'cups') { while (dec.signs && G.cash - dec.signs * G.set.sign < unit) dec.signs--; }
-    dec.cups = Math.max(0, Math.min(9999, Math.floor((G.cash - dec.signs * G.set.sign) / unit), Math.round(dec.cups) || 0));
+  const priceMax = () => G.set.strong || (G.set.grow && G.fame > 1.8) ? 500 : 300;
+  let block = '', scale = null; // block: perché un comando non va oltre
+  function clampDec(k) { // k: il comando toccato. Gli altri non si muovono: se i soldi non bastano, è lui a fermarsi
+    if (E.shut(G)) { dec.cups = dec.signs = 0; return; } const u = E.unitCost(G), sg = G.set.sign, int = (v, hi) => Math.max(0, Math.min(hi, Math.round(v) || 0));
+    dec.price = Math.max(5, Math.min(priceMax(), Math.round(dec.price / 5) * 5 || 5)); dec.signs = int(dec.signs, 10); dec.cups = int(dec.cups, 9999);
+    if (k === 'signs') dec.signs = Math.max(0, Math.min(dec.signs, Math.floor((G.cash - dec.cups * u) / sg))); else if (k !== 'cups') dec.signs = Math.min(dec.signs, Math.floor(G.cash / sg));
+    dec.cups = Math.max(0, Math.min(dec.cups, Math.floor((G.cash - dec.signs * sg) / u)));
   }
-  const cupMax = () => Math.max(1, Math.min(9999, Math.floor((G.cash - dec.signs * G.set.sign) / E.unitCost(G))));
+  // la barra dei bicchieri segue la gente vista negli ultimi giorni, non i soldi in tasca. Si ricalcola al mattino e dopo un acquisto, mai mentre la usi
+  const STEPS = v => v < 60 ? 1 : v < 300 ? 5 : v < 1000 ? 10 : v < 3000 ? 25 : 50;
+  function rescale() {
+    const pe = k => k ? E.strong(E.ev(k), G.set.strong).people || 1 : 1, ref = Math.max(0, ...G.hist.slice(-5).filter(h => h.passed).map(h => (h.sold + h.dry) / pe(h.event))), ev = evSeen(G), fx = E.long(G.set) ? E.live(G, G.day).reduce((a, f) => a * (f.people || 1), 1) : 1;
+    const want = Math.max(20, (ref || 14) * 1.9 * Math.max(1, pe(ev) * fx)), nice = [20, 30, 40, 60, 80, 100, 150, 200, 300, 400, 600, 800, 1000, 1500, 2000, 3000, 4000, 6000, 9999].find(x => x >= want) || 9999, can = Math.max(1, Math.floor(G.cash / E.unitCost(G)));
+    scale = { max: Math.min(nice, can), step: nice <= 80 ? 1 : nice <= 400 ? 5 : nice <= 1500 ? 10 : nice <= 4000 ? 25 : 50 };
+  }
   function paint(skip) {
-    const u = E.unitCost(G), mx = cupMax(), put = (id, v) => { if (id !== skip) $(id).value = v; }, fill = (id, q) => $(id).style.setProperty('--p', `calc(${(q * 100).toFixed(1)}% + ${(13 - q * 26).toFixed(1)}px)`);
+    if (!scale) rescale(); const u = E.unitCost(G), mx = Math.max(scale.max, dec.cups), put = (id, v) => { if (id !== skip) $(id).value = v; }, fill = (id, q) => $(id).style.setProperty('--p', `calc(${(q * 100).toFixed(1)}% + ${(13 - q * 26).toFixed(1)}px)`);
     put('v-cups', dec.cups); put('v-price', (dec.price / 100).toFixed(2).replace('.', ',')); put('v-signs', dec.signs);
-    const qc = Math.pow(dec.cups / mx, 1 / 1.5); put('r-cups', Math.round(qc * 1000)); fill('r-cups', qc); $('r-price').max = priceMax() / 5; put('r-price', dec.price / 5); fill('r-price', (dec.price / 5 - 1) / (priceMax() / 5 - 1)); put('r-signs', dec.signs); fill('r-signs', dec.signs / 10);
-    $('n-cups').textContent = `${eur(u)} l\u2019uno${G.carry ? `, più ${G.carry} dal frigo` : ''}`; $('n-signs').textContent = `${eur(G.set.sign)} l\u2019uno`;
+    const qc = dec.cups / mx; $('r-cups').max = mx; put('r-cups', dec.cups); fill('r-cups', qc); $('r-price').max = priceMax() / 5; put('r-price', dec.price / 5); fill('r-price', (dec.price / 5 - 1) / (priceMax() / 5 - 1)); put('r-signs', dec.signs); fill('r-signs', dec.signs / 10);
+    const y = G.hist[G.hist.length - 1]; $('n-cups').textContent = `${eur(u)} l\u2019uno${G.carry ? `, e ${G.carry} già in frigo` : ''}${y && y.passed ? `. Ieri ne volevano ${y.sold + y.dry}` : ''}`; $('n-signs').textContent = `${eur(G.set.sign)} l\u2019uno`;
     const cost = dec.cups * u + dec.signs * G.set.sign, due = E.rent(G), be = Math.ceil((cost + due) / dec.price), stock = dec.cups + G.carry, top = Math.max(0, ...G.hist.map(h => h.sold)); let s;
     if (E.shut(G)) s = 'Oggi il chiosco resta chiuso e gli attrezzi sono al riparo.';
     else if (!stock) s = `Senza bicchieri il chiosco resta chiuso.${dec.signs ? ' I cartelli li paghi lo stesso.' : ''}`;
     else if (dec.price <= u && dec.cups) s = `<span class="w">A ${eur(dec.price)} vendi sotto costo:</span> ogni bicchiere ti costa ${eur(u)}.`;
-    else { s = `Spendi <b>${eur(cost)}</b>, te ne restano <b>${eur(G.cash - cost)}</b>. ${due ? 'Affitto compreso, sei in' : 'In'} pari con <b>${n1(be, 'venduto', 'venduti')}</b>.`; if (store.prefs.nonna !== 'muta' && G.hist.length > 1 && stock > top * 1.6 && stock > 14) s += ` <span class="w">Finora non hai mai venduto più di ${top} bicchieri.</span>`; }
+    else { s = `Spendi <b>${eur(cost)}</b>, te ne restano <b>${eur(G.cash - cost)}</b>. ${due ? `Stasera <b>${eur(due)}</b> di suolo pubblico: sei in` : 'In'} pari con <b>${n1(be, 'venduto', 'venduti')}</b>.`; if (store.prefs.nonna !== 'muta' && G.hist.length > 1 && stock > top * 1.6 && stock > 14) s += ` <span class="w">Finora non hai mai venduto più di ${top} bicchieri.</span>`; }
+    if (block) s = `<span class="w">${block}</span> ` + s;
     $('sum').innerHTML = s; $('b-open').textContent = stock ? 'Apri il chiosco' : 'Salta il giorno';
     Scene.set({ price: dec.price, stock, stockMax: Math.max(stock, 9), signs: dec.signs });
   }
-  function change(k, v) { const b = dec[k]; dec[k] = v; clampDec(k); if (dec[k] !== b) Sound.fx('tick'); paint(); return dec[k] !== b; }
+  function why(k, asked) { return asked <= dec[k] || k === 'price' ? '' : k === 'signs' ? (asked > 10 ? '' : 'Soldi finiti: per un altro cartello togli qualche bicchiere.') : dec.signs ? 'Soldi finiti: per altri bicchieri togli un cartello.' : 'Con questi soldi non ne prepari di più.'; }
+  function change(k, v) { const b = dec[k]; dec[k] = v; clampDec(k); block = why(k, v); if (dec[k] !== b) Sound.fx('tick'); paint(); return dec[k] !== b; }
+  function nudge(k, d) { // un tocco su + o −: con le cifre alte il passo cresce e si ferma sui numeri tondi
+    if (k !== 'cups') return change(k, dec[k] + STEP[k] * d); const v = dec.cups, st = STEPS(d > 0 ? v : v - 1); return change(k, d > 0 ? Math.floor(v / st) * st + st : Math.ceil(v / st) * st - st);
+  }
   const STEP = { cups: 1, price: 5, signs: 1 };
 
   // ---------- giornata ----------
@@ -230,7 +272,7 @@
       ${G.duel ? '<div class="vs" id="vs"></div>' : ''}${speak(v.t, v.mood)}${med}
       <h3>Le tue scelte</h3><p class="gain">${gain}</p>${fix}
       <div class="acts"><button class="big" id="b-next">${last ? 'Tira le somme' : `Vai al giorno ${G.day + 2}`}</button>${G.set.rewind && undo ? '<button class="alt" id="b-undo">Rigioca questo giorno</button>' : ''}</div>`;
-    $('toast').classList.remove('on'); duelDay(); show('report'); if (!resume) Sound.fx(r.eff >= .75 ? 'win' : r.profit < 0 ? 'lose' : 'tap'); const h = $('report').querySelector('h2'); h.focus({ preventScroll: true });
+    $('toast').classList.remove('on'); duelDay(); show('report'); if (!resume && !r.passed) Sound.fx('tap'); const h = $('report').querySelector('h2'); h.focus({ preventScroll: true });
     $('b-next').onclick = () => { Sound.fx('tap'); G.phase = null; E.nextDay(G); undo = null; if (G.over) return final(); dec = { cups: r.cups, price: r.price, signs: r.signs }; morning(); };
     if ($('b-undo')) $('b-undo').onclick = () => { const o = JSON.parse(undo); G = E.hydrate(o); G.phase = null; G.official = false; undo = null; dec = { cups: r.cups, price: r.price, signs: r.signs }; morning(); toast('<span>Giorno riavvolto<small>Conosci già la folla: questa partita non fa record.</small></span>', 3400); };
   }
@@ -277,11 +319,11 @@
   $('c-shop').onclick = e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const k = b.dataset.buy, f = b.dataset.fix, y = $('c-shop').scrollTop;
     if (k) { if (!E.buy(G, k)) return; act(Duel.TAG[k]); Sound.fx('buy'); } else if (f) { if (!E.repair(G, f)) return; act('P' + Duel.TAG[f]); Sound.fx('coin'); } else return;
-    clampDec(); save(); hud(); paint(); shopBtn(); Scene.set(scenario(G)); shop(); $('c-shop').scrollTop = y;
+    { const c0 = dec.cups; clampDec(); block = dec.cups < c0 ? `Con i soldi rimasti prepari ${n1(dec.cups, 'bicchiere', 'bicchieri')}.` : ''; } rescale(); save(); hud(); strip2(); paint(); shopBtn(); Scene.set(scenario(G)); shop(); $('c-shop').scrollTop = y;
     if (k && Object.keys(E.SHOP).filter(x => E.listed(G, x)).every(x => G.up.includes(x))) { const m = award(['bottega']); if (m) toast(m, 3400); }
   };
   function notes() {
-    const h = G.hist; $('c-notes').innerHTML = h.length ? `<p>Prima di decidere, cerca un giorno simile a oggi: ti dice quanta gente passa e a che prezzo compra.</p><table class="nt"><tr><th>Giorno</th><th>Prezzo</th><th>Fatti</th><th>Venduti</th><th>Ne volevano</th></tr>${[...h].reverse().map(r => `<tr><td>${Art.svg(r.real)}<span>${r.day + 1}, ${r.temp}°</span></td><td>${(r.price / 100).toFixed(2).replace('.', ',')}</td><td>${r.stock}</td><td>${r.sold}</td><td>${r.sold + r.dry}</td></tr>${r.event ? `<tr><td colspan="5" style="display:table-cell;border:0;padding:0 0 6px;font-size:14px;font-weight:500;color:var(--soft);text-align:left">${E.ev(r.event).name}</td></tr>` : ''}`).join('')}</table>` : '<p>Vuoto. Da stasera qui trovi, per ogni giorno, il meteo, il prezzo, quanti bicchieri hai fatto e quanti ne avrebbero voluti.</p>';
+    const h = G.hist; $('c-notes').innerHTML = `<button class="alt" data-situa style="width:100%;margin:2px 0 14px">${E.long(G.set) ? 'Scelte, bonus e imprevisti' : 'Bonus e imprevisti'}</button>` + (h.length ? `<p>Prima di decidere, cerca un giorno simile a oggi: ti dice quanta gente passa e a che prezzo compra.</p><table class="nt"><tr><th>Giorno</th><th>Prezzo</th><th>Fatti</th><th>Venduti</th><th>Ne volevano</th></tr>${[...h].reverse().map(r => `<tr><td>${Art.svg(r.real)}<span>${r.day + 1}, ${r.temp}°</span></td><td>${(r.price / 100).toFixed(2).replace('.', ',')}</td><td>${r.stock}</td><td>${r.sold}</td><td>${r.sold + r.dry}</td></tr>${r.event ? `<tr><td colspan="5" style="display:table-cell;border:0;padding:0 0 6px;font-size:14px;font-weight:500;color:var(--soft);text-align:left">${E.ev(r.event).name}</td></tr>` : ''}`).join('')}</table>` : '<p>Vuoto. Da stasera qui trovi, per ogni giorno, il meteo, il prezzo, quanti bicchieri hai fatto e quanti ne avrebbero voluti.</p>');
   }
 
   // ---------- impostazioni ----------
@@ -300,7 +342,7 @@
     <h3>Imprevisti</h3><div class="row"><div><b>${s.events ? n1(s.events, 'imprevisto', 'imprevisti') + ' a settimana' : 'Nessun imprevisto'}</b></div><div class="full"><input type="range" id="s-events" min="0" max="7" value="${s.events}" style="--p:${(s.events / 7 * 100).toFixed(0)}%" aria-label="Imprevisti a settimana"></div></div>
     ${s.events ? `<div class="row"><div><b>Quando li scopri</b><small>I prezzi del mercato li vedi sempre al mattino</small></div><div class="full">${seg('eventsWhen', [['mattina', 'Al mattino'], ['sorpresa', 'A chiosco aperto']], s.eventsWhen)}</div></div><div class="row"><label for="s-strong"><b>Effetti esagerati</b><small>Ogni imprevisto colpisce molto più forte</small></label>${sw('strong', s.strong)}</div>
     <h3>Quali possono capitare</h3><p>${on ? `${on} su ${Object.keys(E.EVENTS).length} nel mazzo.` : 'Mazzo vuoto: non capiterà niente.'}</p><div class="evs">${Object.keys(E.EVENTS).map(k => { const e = E.strong(E.EVENTS[k], s.strong); return `<label for="e-${k}">${Art.svg(k)}<span class="row" style="display:block;padding:0;border:0"><b>${e.name}</b><small>${e.text}</small></span>${sw('ev:' + k, !s.off.includes(k), 'e-' + k)}</label>`; }).join('')}</div>` : ''}
-    <h3>Ricomincia da zero</h3><p>Cancella record, maioliche e partita in corso.</p><button class="alt" data-go="wipe">Cancella tutto</button><p style="margin-top:22px;text-align:center">Versione 6</p>`;
+    <h3>Ricomincia da zero</h3><p>Cancella record, maioliche e partita in corso.</p><button class="alt" data-go="wipe">Cancella tutto</button><p style="margin-top:22px;text-align:center">Versione 7</p>`;
     $('c-set').scrollTop = y;
   }
   function tweak(k, v) { if (['nonna'].includes(k)) store.prefs[k] = v; else { store.custom = { ...setFor(store.mode), [k]: v, ...(v === true && k === 'grow' ? { story: false } : v === true && k === 'story' ? { grow: false } : {}) }; store.mode = 'mia'; } save(); settings(); if (view === 'home') home(); }
@@ -318,7 +360,7 @@
   function help() {
     $('c-help').innerHTML = `<div class="how">${[['cup', 'Ogni mattina decidi quanti bicchieri preparare, a che prezzo venderli e quanti cartelli mettere. Quello che avanza la sera si butta.'], ['gente', 'Ogni passante ha un suo prezzo massimo. Se chiedi di più tira dritto, se chiedi di meno compra. Col caldo passa più gente ed è disposta a pagare di più.'], ['cartello', 'I cartelli portano gente, ma ognuno rende meno del precedente.'], ['temporale', 'La previsione ha un rischio dichiarato: se dice 30%, tre volte su dieci va davvero così.'], ['corsa', 'Gli imprevisti possono aiutarti o rovinarti la giornata. Li accendi, li spegni e scegli quanti dalle impostazioni.'], ['limoni', 'I limoni accanto alla cassa sono la fama. Chi resta a secco o trova prezzi assurdi ne parla in giro, e domani passa meno gente.'], ['corona', 'Nella Maratona la fama cresce per 30 giorni: più sei famoso, più vendi e più puoi chiedere. Ogni livello porta attrezzi nuovi.'], ['ferragosto', 'Nell\u2019Estate intera paghi il suolo pubblico ogni sera, i limoni rincarano e gli attrezzi si rompono. Se non paghi, il Comune ti porta via qualcosa.'], ['sfida', 'In Sfida gli amici crei una partita e ottieni un codice. Chi lo inserisce gioca la tua stessa settimana, e la classifica è una sola per tutti.'], ['bottega', 'La bottega vende attrezzi che restano fino alla fine. Prima li compri, più rendono.'], ['occhio', 'La sera vedi la mossa migliore, calcolata sulla stessa folla e con gli stessi soldi in tasca. Il titolo finale dipende da quanta parte ne hai presa.']].map(x => `<div>${Art.svg(x[0])}<p>${x[1]}</p></div>`).join('')}</div>`;
   }
-  const FILL = { duel: duelSheet, modes, set: settings, shop, notes, medals, help };
+  const FILL = { situa, duel: duelSheet, modes, set: settings, shop, notes, medals, help };
   function sheet(n) { FILL[n](); Sound.fx('paper'); const d = $('d-' + n); d.showModal(); d.querySelector('.sc').scrollTop = 0; }
   document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) d.close(); }));
 
@@ -430,7 +472,7 @@
   // ---------- comandi ----------
   function applyPrefs() { Sound.set({ music: store.prefs.music, fx: store.prefs.fx }); const on = store.prefs.music || store.prefs.fx; $('b-sound').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/>${on ? '<path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>'}</svg>`; $('b-sound').setAttribute('aria-label', on ? 'Silenzia' : 'Attiva l\u2019audio'); }
   $('b-sound').onclick = () => { const on = store.prefs.music || store.prefs.fx; store.prefs.music = store.prefs.fx = !on; applyPrefs(); save(); };
-  $('b-menu').onclick = () => sheet('set'); $('b-help').onclick = () => sheet('help'); $('b-medals').onclick = () => sheet('medals'); $('b-shop').onclick = () => sheet('shop'); $('b-notes').onclick = () => sheet('notes');
+  $('b-menu').onclick = () => sheet('set'); $('b-help').onclick = () => sheet('help'); $('b-medals').onclick = () => sheet('medals'); $('b-shop').onclick = () => sheet('shop'); $('b-notes').onclick = () => sheet('notes'); $('ev').onclick = () => sheet('situa'); $('c-notes').addEventListener('click', e => { if (e.target.closest('[data-situa]')) { $('d-notes').close(); sheet('situa'); } });
   $('b-mode').onclick = $('b-new').onclick = () => sheet('modes'); $('b-duel').onclick = () => { page = 'home'; sheet('duel'); };
   $('c-modes').onclick = e => {
     const b = e.target.closest('button'); if (!b) return; Sound.fx('tap'); const { m, go } = b.dataset;
@@ -442,14 +484,18 @@
   $('b-open').onclick = open; $('b-skip').onclick = () => Scene.skip(); $('b-fast').onclick = () => { store.prefs.fast = !store.prefs.fast; $('b-fast').setAttribute('aria-pressed', store.prefs.fast); Scene.speed(store.prefs.fast ? 2.4 : 1); save(); };
   for (const k of ['cups', 'price', 'signs']) {
     const r = $('r-' + k), v = $('v-' + k);
-    r.oninput = () => { const x = +r.value; dec[k] = k === 'cups' ? Math.round(cupMax() * Math.pow(x / 1000, 1.5)) : k === 'price' ? x * 5 : x; clampDec(k); Sound.fx('tick'); paint('r-' + k); const q = (x - r.min) / (r.max - r.min); r.style.setProperty('--p', `calc(${(q * 100).toFixed(1)}% + ${(13 - q * 26).toFixed(1)}px)`); }; r.onchange = () => paint();
-    v.onfocus = () => v.select(); v.onchange = () => { const x = parseFloat(v.value.replace(',', '.')); if (!isNaN(x)) dec[k] = k === 'price' ? Math.round(x * 100) : x; clampDec(k); paint(); }; v.onkeydown = e => { if (e.key === 'Enter') v.blur(); if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); change(k, dec[k] + STEP[k] * (e.key === 'ArrowUp' ? 1 : -1)); } };
+    r.oninput = () => { // la barra va a scatti sensati e si ferma dove finiscono i soldi
+      const x = +r.value, st = k === 'cups' ? scale.step : 1, want = k === 'price' ? x * 5 : x >= +r.max ? x : Math.round(x / st) * st, b = dec[k]; dec[k] = want; clampDec(k); block = why(k, want); if (dec[k] !== b) Sound.fx('tick'); paint();
+    }; r.onchange = () => paint();
+    v.onfocus = () => v.select(); v.onchange = () => { const x = parseFloat(v.value.replace(',', '.')); if (!isNaN(x)) dec[k] = k === 'price' ? Math.round(x * 100) : x; const w = dec[k]; clampDec(k); block = why(k, w); paint(); }; v.onkeydown = e => { if (e.key === 'Enter') v.blur(); if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); nudge(k, e.key === 'ArrowUp' ? 1 : -1); } };
   }
-  // tieni premuto + o − per andare veloce
+  // tieni premuto + o − per andare veloce. Un solo conteggio alla volta, e si spegne appena il dito si alza, ovunque sia
+  let press = null; const release = () => { if (press) { clearTimeout(press.t); press = null; } };
+  for (const ev of ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'blur', 'pagehide']) addEventListener(ev, release, true); document.addEventListener('visibilitychange', release);
   document.querySelectorAll('#plan .pm').forEach(b => {
-    const k = b.dataset.k, d = +b.dataset.d; let n = 0, used = false; const stop = () => { clearTimeout(hold); hold = 0; };
-    b.addEventListener('pointerdown', e => { if (e.button) return; used = true; n = 0; const go = () => { const big = k === 'cups' && n > 14 ? (n > 34 ? 10 : 5) : 1; if (!change(k, dec[k] + STEP[k] * d * big)) return; n++; hold = setTimeout(go, n === 1 ? 380 : Math.max(45, 130 - n * 5)); }; go(); });
-    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stop); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('click', () => { if (!used) change(k, dec[k] + STEP[k] * d); used = false; });
+    const k = b.dataset.k, d = +b.dataset.d; let used = false;
+    b.addEventListener('pointerdown', e => { if (e.button) return; release(); used = true; if (!nudge(k, d)) return; const me = press = { n: 0, t: 0 }, go = () => { if (press !== me || view !== 'plan' || !nudge(k, d)) return release(); me.n++; me.t = setTimeout(go, Math.max(55, 150 - me.n * 6)); }; me.t = setTimeout(go, 450); });
+    b.addEventListener('pointerleave', release); b.addEventListener('lostpointercapture', release); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('click', () => { if (!used) nudge(k, d); used = false; });
   });
   document.addEventListener('pointerdown', () => { Sound.start(); applyPrefs(); }, { once: true, capture: true }); document.addEventListener('keydown', () => { Sound.start(); applyPrefs(); }, { once: true, capture: true });
   $('scene').addEventListener('click', e => { const h = Scene.hit(e.clientX, e.clientY); if (h === 'gatto') { Sound.fx('meow'); store.stats.cat++; if (store.stats.cat >= 10) { const m = award(['gatto']); if (m) toast(m, 3400); } save(); } else if (h === 'gabbiano') Sound.fx('gull'); else if (h === 'banco') Sound.fx('coin'); });
@@ -459,8 +505,11 @@
   const hot = window.claude && claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ store: { ...store, game: G && !G.over ? E.strip(G) : null }, dec, view }));
   function start(d) {
     store = adopt((d && d.store) || readLocal()); if (store.game && !store.game.over) { try { G = E.hydrate(store.game); } catch (e) { G = null; } } if (!MODEKEYS.includes(store.mode)) store.mode = 'classica';
-    Scene.init($('scene'), { sale: () => Sound.fx('coin'), sour: () => Sound.fx('sour'), gull: () => Sound.fx('gull'), thunder: () => Sound.fx('thunder') });
+    Scene.init($('scene'), { sale: () => Sound.fx('coin'), sour: () => Sound.fx('sour'), gull: () => Sound.fx('gull'), clink: () => Sound.fx('coin'), even: () => Sound.fx('tap'), close: ok => Sound.fx(ok ? 'win' : 'lose'), thunder: () => Sound.fx('thunder') });
     applyPrefs(); if (d && d.view && d.view !== 'home' && G) { resume(); if (d.dec && view === 'plan') { dec = d.dec; clampDec(); paint(); } } else home(); connect();
   }
-  hot && hot.ready ? hot.ready(start) : start(hot && hot.data);
+  // apertura: si vede una volta per sessione, un tocco ovunque entra (e sblocca la musica)
+  function enter() { const b = document.body; if (!b.classList.contains('intro')) return; b.classList.remove('intro'); try { sessionStorage.setItem('due-euro-intro', '1'); } catch (e) { /* va bene lo stesso */ } Scene.endIntro(); Scene.clock(.3); Sound.fx('open'); frame(); setTimeout(() => { const x = $('start'); x && x.remove(); frame(); }, 700); }
+  function opening() { let seen = false; try { seen = !!sessionStorage.getItem('due-euro-intro'); } catch (e) { /* si mostra e basta */ } if (seen || view !== 'home') { document.body.classList.remove('intro'); $('start').remove(); frame(); return; } $('start').addEventListener('click', enter); frame(); Scene.intro(); }
+  hot && hot.ready ? hot.ready(d => { start(d); opening(); }) : (start(hot && hot.data), opening());
 }

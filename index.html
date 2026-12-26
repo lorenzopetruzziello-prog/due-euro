@@ -16,7 +16,7 @@
 --cobalt:#1c3fae;--deep:#14266b;--lemon:#ffd42e;--lemon2:#dca000;--coral:light-dark(#d93a22,#ff8a72);--leaf:light-dark(#23773f,#7fdc97);
 --tiles:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath fill='%23fbfdff' d='M0 0h30v30H0z'/%3E%3Cg fill='none' stroke='%231c3fae' stroke-width='1.2'%3E%3Ccircle r='13'/%3E%3Ccircle cx='30' r='13'/%3E%3Ccircle cy='30' r='13'/%3E%3Ccircle cx='30' cy='30' r='13'/%3E%3C/g%3E%3Cg fill='%231c3fae'%3E%3Ccircle r='9.4'/%3E%3Ccircle cx='30' r='9.4'/%3E%3Ccircle cy='30' r='9.4'/%3E%3Ccircle cx='30' cy='30' r='9.4'/%3E%3Cpath d='M15 6.5 19 15l-4 8.500L11 15zM6.500 15 15 11l8.500 4L15 19z'/%3E%3C/g%3E%3Cg fill='%23ffd42e'%3E%3Ccircle r='5.600'/%3E%3Ccircle cx='30' r='5.600'/%3E%3Ccircle cy='30' r='5.600'/%3E%3Ccircle cx='30' cy='30' r='5.600'/%3E%3Ccircle cx='15' cy='15' r='2.600'/%3E%3C/g%3E%3C/svg%3E")}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}html,body{height:100%}html{background:var(--glaze)}html:has(#apertura),html:has(#apertura) body{background:#163091}@media(display-mode:standalone){html{min-height:calc(100% + env(safe-area-inset-top,0px))}}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}html{background:var(--glaze)}@media(display-mode:standalone){html{min-height:calc(100% + env(safe-area-inset-top,0px))}}
 body{margin:0;background:var(--glaze);color:var(--ink);font:500 16px/1.4 Gabarito,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}h1,h2,h3,p{margin:0}[hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--coral);outline-offset:2px}
@@ -26,7 +26,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="intro">
 <style>
 #scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
 #hud{position:fixed;z-index:3;top:calc(10px + env(safe-area-inset-top,0px));left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px));display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
@@ -47,23 +47,19 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 @media(min-width:860px){#panel{left:auto;right:24px;bottom:24px;width:410px;max-height:calc(100% - 100px);border-radius:18px;overflow:hidden;box-shadow:0 0 0 2px var(--deep),0 10px 0 2px #14266b55}#logo{right:458px;top:26px}#logo h1{font-size:clamp(72px,9vw,128px)}#body{padding:16px 20px 22px}}
 @media(max-height:640px) and (max-width:859px){#panel{max-height:calc(100% - 150px)}}
 </style>
-<style>
-#apertura{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 36%,#3b72e0,#1c3fae 60%,#163091);text-align:center;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer;transition:opacity .42s .14s;padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px))}#apertura.bye{opacity:0;pointer-events:none}
-#apertura svg{width:min(76vw,46vh,400px);height:auto;margin-bottom:18px;transform-origin:50% 60%;animation:sway 4.5s ease-in-out infinite}#apertura.bye svg{animation:hop .55s both}@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(-8px)}}@keyframes hop{25%{transform:scale(1.12,.84)}100%{transform:scale(1.5) translateY(-20px)}}
-#apertura h1{color:#fff;font:400 clamp(58px,18vw,92px)/.95 Shrikhand,Georgia,serif;text-shadow:0 5px 0 #14266b}#apertura .big{margin-top:26px;font-size:21px;min-height:58px;padding:8px 34px}
-</style>
-<div id="apertura"><svg viewBox="-118 -122 236 232" aria-hidden="true"><g transform="translate(-4 4) rotate(38)"><defs><clipPath id="lc"><path d="M-100-7C-95-13-89-21-79-33C-57-59-27-69 3-69C35-69 60-54 77-34C83-26.500 87-20 94-16.500C102-13.500 107-7.500 107 0C107 7.500 102 13.500 94 16.500C87 20 83 26.500 77 34C60 54 35 69 3 69C-28 69-58 58-79 34C-88 23.500-95 15-100 9C-103.500 5-103.500-3-100-7Z"/></clipPath><linearGradient id="lg" x1=".3" y1="0" x2=".62" y2="1"><stop offset="0" stop-color="#ffe338"/><stop offset=".55" stop-color="#ffd41c"/><stop offset="1" stop-color="#ffc60a"/></linearGradient></defs>
-<g transform="translate(-103 -3) rotate(-57)"><clipPath id="lfa"><path d="M0 0C21.24 -40.85 73.16 -48.160000000000004 118 -4.3C77.88000000000001 -9.46 35.4 -8.6 0 0ZM0 0C18.88 30.099999999999998 73.16 39.56 118 -4.3C77.88000000000001 -9.46 35.4 -8.6 0 0Z"/></clipPath><path fill="#1f7d3f" d="M0 0C21.24 -40.85 73.16 -48.160000000000004 118 -4.3C77.88000000000001 -9.46 35.4 -8.6 0 0Z"/><path fill="#35a653" d="M0 0C18.88 30.099999999999998 73.16 39.56 118 -4.3C77.88000000000001 -9.46 35.4 -8.6 0 0Z"/><path clip-path="url(#lfa)" fill="none" stroke="#b5e391" stroke-width="1.500" stroke-linecap="round" opacity=".45" d="M23.6 -7.3q8.3 -9.4 17.7 -18.5M23.6 -7.3q9.4 8.1 18.9 17.1M42.5 -9.0q8.3 -12.1 17.7 -21.4M42.5 -9.0q9.4 10.5 18.9 19.7M61.4 -9.4q8.3 -12.9 17.7 -20.4M61.4 -9.4q9.4 11.2 18.9 18.8M79.1 -8.7q8.3 -11.8 17.7 -16.1M79.1 -8.7q9.4 10.2 18.9 14.8"/><path fill="none" stroke="#b5e391" stroke-width="3" stroke-linecap="round" d="M0 0C35.4 -8.6 77.88000000000001 -9.46 112.1 -4.73"/></g>
-<path d="M-97 0C-108-1-117-5-126-14" fill="none" stroke="#5f7d2a" stroke-width="10" stroke-linecap="round"/><path d="M-103-3.500C-110-5-117-8.500-124-15" fill="none" stroke="#a9c556" stroke-width="3" stroke-linecap="round"/>
-<path d="M-100-7C-95-13-89-21-79-33C-57-59-27-69 3-69C35-69 60-54 77-34C83-26.500 87-20 94-16.500C102-13.500 107-7.500 107 0C107 7.500 102 13.500 94 16.500C87 20 83 26.500 77 34C60 54 35 69 3 69C-28 69-58 58-79 34C-88 23.500-95 15-100 9C-103.500 5-103.500-3-100-7Z" fill="#efa400"/><g clip-path="url(#lc)"><path d="M-100-7C-95-13-89-21-79-33C-57-59-27-69 3-69C35-69 60-54 77-34C83-26.500 87-20 94-16.500C102-13.500 107-7.500 107 0C107 7.500 102 13.500 94 16.500C87 20 83 26.500 77 34C60 54 35 69 3 69C-28 69-58 58-79 34C-88 23.500-95 15-100 9C-103.500 5-103.500-3-100-7Z" transform="translate(-1 -11) scale(1.01 .97)" fill="url(#lg)"/><path d="M-72-21C-54-50-24-60 5-59C36-58 58-43 71-23C48-40 20-46-6-45C-34-44-55-35-72-21Z" fill="#fff17e" opacity=".8"/><path d="M89-16.500C97-14.500 102.500-8.500 103-1.500C99-8 94-12.500 89-16.500Z" fill="#fff17e" opacity=".85"/><g fill="#dd9200" opacity=".42"><ellipse cx="22.2" cy="28.2" rx="1.5" ry="1.200"/><ellipse cx="41.3" cy="44.9" rx="1.8" ry="1.200"/><ellipse cx="-75.2" cy="2.8" rx="2.0" ry="1.200"/><ellipse cx="74.7" cy="19.7" rx="1.5" ry="1.200"/><ellipse cx="-3.1" cy="-17.3" rx="1.8" ry="1.200"/><ellipse cx="9.2" cy="12.8" rx="2.0" ry="1.200"/><ellipse cx="-77.8" cy="-20.1" rx="1.5" ry="1.200"/><ellipse cx="-34.2" cy="44.3" rx="1.8" ry="1.200"/><ellipse cx="-45.6" cy="-20.2" rx="2.0" ry="1.200"/><ellipse cx="-20.8" cy="-24.7" rx="1.5" ry="1.200"/><ellipse cx="-56.1" cy="-34.0" rx="1.8" ry="1.200"/><ellipse cx="-30.6" cy="15.5" rx="2.0" ry="1.200"/><ellipse cx="-79.4" cy="22.4" rx="1.5" ry="1.200"/><ellipse cx="-24.6" cy="-11.5" rx="1.8" ry="1.200"/><ellipse cx="54.2" cy="4.2" rx="2.0" ry="1.200"/><ellipse cx="-47.8" cy="29.5" rx="1.5" ry="1.200"/><ellipse cx="6.1" cy="31.4" rx="1.8" ry="1.200"/><ellipse cx="-62.3" cy="28.9" rx="2.0" ry="1.200"/><ellipse cx="-65.0" cy="-8.7" rx="1.5" ry="1.200"/><ellipse cx="20.2" cy="44.5" rx="1.8" ry="1.200"/><ellipse cx="9.4" cy="-11.3" rx="2.0" ry="1.200"/><ellipse cx="-5.3" cy="-1.2" rx="1.5" ry="1.200"/><ellipse cx="-31.7" cy="1.7" rx="1.8" ry="1.200"/><ellipse cx="-18.2" cy="50.9" rx="2.0" ry="1.200"/><ellipse cx="-20.7" cy="32.3" rx="1.5" ry="1.200"/><ellipse cx="47.1" cy="23.9" rx="1.8" ry="1.200"/><ellipse cx="26.5" cy="13.4" rx="2.0" ry="1.200"/><ellipse cx="73.7" cy="3.9" rx="1.5" ry="1.200"/><ellipse cx="29.2" cy="-1.3" rx="1.8" ry="1.200"/><ellipse cx="-7.7" cy="19.8" rx="2.0" ry="1.200"/><ellipse cx="-62.3" cy="12.1" rx="1.5" ry="1.200"/><ellipse cx="-5.3" cy="44.3" rx="1.8" ry="1.200"/><ellipse cx="-40.1" cy="-35.4" rx="2.0" ry="1.200"/><ellipse cx="-49.7" cy="-4.2" rx="1.5" ry="1.200"/></g></g>
-<path d="M-101-15.500C-93-15.500-88.500-7-88.500 1C-88.500 9-93 17-101 17C-107 17-109 9-109 1C-109-7-107-15.500-101-15.500Z" fill="#6f8f31"/><path d="M-100-10C-95.500-9-93.500-4-93.500 0" fill="none" stroke="#a9c556" stroke-width="3" stroke-linecap="round"/>
-<path d="M-52-43C-38-52-22-56-7-56" fill="none" stroke="#fff" stroke-width="8.500" stroke-linecap="round"/><circle cx="10" cy="-54.500" r="4.250" fill="#fff"/></g></svg><h1>Due euro</h1><button class="big" id="start">Entra nel chiosco</button></div>
 <canvas id="scene" role="img" aria-label="La piazza sul mare con il tuo chiosco di limonata"></canvas>
 <header id="hud">
   <div id="plate" hidden><b id="cash">2,00 €</b><span id="fame"></span><span id="dayn"></span><span id="track" aria-hidden="true"></span></div>
   <div><button class="ib" id="b-sound" aria-label="Audio"></button><button class="ib" id="b-menu" aria-label="Impostazioni"><svg viewBox="0 0 24 24"><path d="M10.02 4.77L10.33 1.94L13.67 1.94L13.98 4.77L15.72 5.49L17.93 3.70L20.30 6.07L18.51 8.28L19.23 10.02L22.06 10.33L22.06 13.67L19.23 13.98L18.51 15.72L20.30 17.93L17.93 20.30L15.72 18.51L13.98 19.23L13.67 22.06L10.33 22.06L10.02 19.23L8.28 18.51L6.07 20.30L3.70 17.93L5.49 15.72L4.77 13.98L1.94 13.67L1.94 10.33L4.77 10.02L5.49 8.28L3.70 6.07L6.07 3.70L8.28 5.49Z"/><circle cx="12" cy="12" r="3.200"/></svg></button></div>
 </header>
-<div id="logo"><h1>Due euro</h1></div>
+<div id="logo"><h1 aria-label="Due euro"><span>D</span><span>u</span><span>e</span> <span>e</span><span>u</span><span>r</span><span>o</span></h1></div>
+<style>
+#logo{transition:top .6s cubic-bezier(.3,.9,.3,1)}#logo span{display:inline-block}#panel{transition:transform .6s cubic-bezier(.2,.9,.3,1)}#hud{transition:opacity .4s .25s}
+.intro #panel{transform:translateY(110%)}.intro #hud{opacity:0;pointer-events:none}.intro #logo{top:10%;right:0}
+.intro #logo span{animation:letter .55s both cubic-bezier(.2,1.5,.4,1)}.intro #logo span:nth-child(1){animation-delay:2.150s}.intro #logo span:nth-child(2){animation-delay:2.220s}.intro #logo span:nth-child(3){animation-delay:2.290s}.intro #logo span:nth-child(4){animation-delay:2.400s}.intro #logo span:nth-child(5){animation-delay:2.470s}.intro #logo span:nth-child(6){animation-delay:2.540s}.intro #logo span:nth-child(7){animation-delay:2.610s}@keyframes letter{from{transform:translateY(-140px) rotate(-14deg);opacity:0}}
+#start{position:fixed;inset:0;bottom:calc(-1 * var(--gap,0px));z-index:20;border:0;background:none;color:#fff;display:flex;align-items:flex-end;justify-content:center;padding:0 0 calc(34px + env(safe-area-inset-bottom,0px));font-size:21px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s}.intro #start{opacity:1;pointer-events:auto}#start:focus-visible{outline:0}#start span{background:#14266b;border-radius:14px;padding:11px 24px;animation:hint 2.200s 3.200s infinite both,first .5s 3.200s backwards}@keyframes hint{50%{transform:translateY(-6px)}}@keyframes first{from{opacity:0}}
+</style>
+<button id="start"><span>Tocca per iniziare</span></button>
 
 <main id="panel"><div id="body">
 <style>
@@ -100,10 +96,8 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 </style>
 <section id="plan" hidden aria-label="Prepara la giornata">
   <div class="fc" id="fc"></div>
-  <div id="st" hidden></div>
-  <div id="news" hidden></div>
-  <div class="ev" id="ev" hidden></div>
-  <div class="ctl"><button class="pm" data-k="cups" data-d="-1" aria-label="Un bicchiere in meno">−</button><div class="mid"><label for="v-cups">Bicchieri<small id="n-cups"></small></label><input class="v" id="v-cups" inputmode="numeric" autocomplete="off"><input type="range" id="r-cups" min="0" max="1000" aria-label="Bicchieri"></div><button class="pm" data-k="cups" data-d="1" aria-label="Un bicchiere in più">+</button></div>
+  <button class="ev" id="ev" hidden></button>
+  <div class="ctl"><button class="pm" data-k="cups" data-d="-1" aria-label="Un bicchiere in meno">−</button><div class="mid"><label for="v-cups">Bicchieri<small id="n-cups"></small></label><input class="v" id="v-cups" inputmode="numeric" autocomplete="off"><input type="range" id="r-cups" min="0" max="20" aria-label="Bicchieri"></div><button class="pm" data-k="cups" data-d="1" aria-label="Un bicchiere in più">+</button></div>
   <div class="ctl"><button class="pm" data-k="price" data-d="-1" aria-label="Cinque centesimi in meno">−</button><div class="mid"><label for="v-price">Prezzo<small id="n-price">euro a bicchiere</small></label><input class="v" id="v-price" inputmode="decimal" autocomplete="off"><input type="range" id="r-price" min="1" max="60" aria-label="Prezzo"></div><button class="pm" data-k="price" data-d="1" aria-label="Cinque centesimi in più">+</button></div>
   <div class="ctl"><button class="pm" data-k="signs" data-d="-1" aria-label="Un cartello in meno">−</button><div class="mid"><label for="v-signs">Cartelli<small id="n-signs"></small></label><input class="v" id="v-signs" inputmode="numeric" autocomplete="off"><input type="range" id="r-signs" min="0" max="10" aria-label="Cartelli"></div><button class="pm" data-k="signs" data-d="1" aria-label="Un cartello in più">+</button></div>
   <p id="sum" aria-live="polite"></p>
@@ -198,8 +192,11 @@ dialog header{display:flex;justify-content:space-between;align-items:center;gap:
 .vs{margin-top:14px;border:2px solid var(--line);border-radius:14px;padding:10px 4px 4px;overflow:hidden}.vs h3{margin:0 10px 6px!important;font-size:16px}.vs p{padding:0 10px 8px;color:var(--soft);font-size:15px}
 </style>
 <style>
-#st{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#st span{background:var(--glaze2);border-radius:9px;padding:5px 10px;font-size:14px;line-height:1.2}#st b{font-weight:800}
-#news{display:grid;gap:6px;margin-top:8px}#news p{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;border-radius:12px;padding:7px 11px 7px 8px;font-size:15px;line-height:1.25;font-weight:600}#news svg{width:30px;height:30px}#news .g{background:#c9f0d6;color:#0f4a28}#news .b{background:#ffd9cf;color:#7d1b0a}
+#ev{width:100%;border:0;text-align:left;grid-template-columns:40px 1fr auto}#ev i{display:flex;align-items:center;font-style:normal}#ev i svg{width:30px;height:30px;padding:3px;border-radius:50%;box-shadow:0 0 0 2px var(--lemon);margin-left:-7px}#ev.bad i svg{box-shadow:0 0 0 2px #ffb9a6}#ev.calm i svg{box-shadow:0 0 0 2px var(--glaze2)}#ev i u{text-decoration:none;font-weight:800;font-size:15px;margin-left:5px}#ev i::after{content:"";width:9px;height:9px;border:solid currentColor;border-width:2.500px 2.500px 0 0;transform:rotate(45deg);margin:0 5px 0 10px;flex:none}#ev.calm{background:var(--glaze2);color:var(--ink);transform:none;border-radius:14px;box-shadow:none}
+.pm{touch-action:none}input[type=range]{touch-action:pan-y}
+.si{display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;padding:9px 0;border-top:2px solid var(--glaze2)}.si>svg{width:42px;height:42px;border-radius:11px;background:var(--glaze2);padding:5px}.si.g>svg{background:#c9f0d6}.si.b>svg{background:#ffd9cf}.si b{display:block;font-weight:700;line-height:1.2}.si small{display:block;font-size:14.500px;color:var(--soft);line-height:1.3;margin-top:2px}.si small strong{color:var(--ink)}.si>span{font-size:14px;font-weight:700;color:var(--soft);text-align:right;line-height:1.25;white-space:nowrap}.si.old{opacity:.5}
+#st span{background:var(--glaze2);border-radius:9px;padding:5px 10px;font-size:14px;line-height:1.2}#st b{font-weight:800}
+.nw{display:grid;gap:6px;width:100%;text-align:left}.nw p{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;border-radius:12px;padding:7px 11px 7px 8px;font-size:15px!important;line-height:1.25!important;font-weight:600;max-width:none!important}.nw svg{width:30px!important;height:30px!important}.nw .g{background:#c9f0d6;color:#0f4a28}.nw .b{background:#ffd9cf;color:#7d1b0a}
 #b-shop em{font-style:normal;color:#fff;background:#c9301a;border-radius:7px;padding:1px 7px}
 #d-card{text-align:center;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));overflow-y:auto}#c-card{padding:18px 20px 6px;display:grid;justify-items:center;gap:9px}#c-card>.tile{width:104px;margin-bottom:4px;box-shadow:0 5px 0 #14266b40}#c-card h2{font-size:31px;outline:0;text-wrap:balance}#c-card p{font-size:17px;line-height:1.35;max-width:26em;text-wrap:pretty}#c-card .cap{font-size:15px;font-weight:700;color:var(--soft)}
 #c-card ul{list-style:none;margin:6px 0 8px;padding:0;display:grid;gap:8px;width:100%;text-align:left}#c-card li{background:var(--glaze2);border-radius:12px;padding:10px 14px;line-height:1.3}#c-card .big{width:100%;min-height:60px;font-size:20px}
@@ -207,10 +204,11 @@ dialog header{display:flex;justify-content:space-between;align-items:center;gap:
 .hp{height:9px;border-radius:5px;background:var(--line);overflow:hidden;margin:5px 0 4px}.hp i{display:block;height:100%;background:var(--paid)}.hp.w i{background:#f0a400}.hp.x i{background:var(--coral)}.it b.w{color:var(--coral);font-weight:700}.it .alt{min-width:84px;padding:4px 8px;font-size:15px;line-height:1.15}.it .big{line-height:1.15}.okk{font-size:14.500px;font-weight:700;color:var(--soft);text-align:right;max-width:98px;line-height:1.15}.lock>svg{opacity:.45}
 #report .ev{margin-top:12px}.ev svg{background:#fff;border-radius:10px;padding:4px}
 </style>
+<dialog id="d-situa" aria-labelledby="t-situa"><header><h2 id="t-situa">Situazione</h2><button class="ib" data-x aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="sc" id="c-situa"></div></dialog>
 <dialog id="d-card" aria-labelledby="t-card"><div id="c-card"></div></dialog>
 <dialog id="d-duel" aria-labelledby="t-duel"><header><h2 id="t-duel">Sfida alla limonata</h2><button class="ib" data-x aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="sc" id="c-duel"></div></dialog>
 <style>
-#scene{height:calc(100% + var(--gap,0px))}#panel{bottom:calc(-1 * var(--gap,0px))}dialog{bottom:calc(-1 * var(--gap,0px))}#apertura{bottom:calc(-1 * var(--gap,0px))}
+#scene{height:calc(100% + var(--gap,0px))}#panel{bottom:calc(-1 * var(--gap,0px))}dialog{bottom:calc(-1 * var(--gap,0px))}
 @media(display-mode:standalone) and (max-width:859px) and (orientation:portrait){#hud{top:calc(32px + env(safe-area-inset-top,0px))}#logo{top:calc(82px + env(safe-area-inset-top,0px))}#toast{top:calc(108px + env(safe-area-inset-top,0px))}}
 </style>
 <div id="toast" role="status" popover="manual"></div>
@@ -222,11 +220,10 @@ dialog header{display:flex;justify-content:space-between;align-items:center;gap:
 <script src="net.js"></script>
 <script src="scene.js"></script>
 <script src="app.js"></script>
-<script src="intro.js"></script>
 <script>{ // si aggiorna da sola: all'avvio e ogni volta che torni sul gioco
   const sw = navigator.serviceWorker; if (sw && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
     const had = !!sw.controller; let done = false;
-    sw.addEventListener('controllerchange', () => { if (!had || done) return; done = true; if (document.getElementById('apertura') || !document.getElementById('home').hidden) location.reload(); });
+    sw.addEventListener('controllerchange', () => { if (!had || done) return; done = true; if (!document.getElementById('home').hidden) location.reload(); });
     sw.register('sw.js', { updateViaCache: 'none' }).then(r => { const up = () => { if (!document.hidden) r.update().catch(() => {}); }; up(); document.addEventListener('visibilitychange', up); }).catch(() => {});
   }
 }</script>
