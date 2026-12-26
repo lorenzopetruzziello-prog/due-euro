@@ -7,18 +7,18 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
   // ---------- salvataggio: subito nel browser, poi nello spazio privato della persona ----------
-  const blank = () => ({ v: 1, at: 0, mode: 'classica', custom: null, prefs: { music: true, fx: true, nonna: 'schietta', fast: false }, game: null, records: {}, medals: {}, codes: [], stats: { games: 0, sold: 0, cat: 0 } });
+  const blank = () => ({ v: 1, at: 0, mode: 'classica', custom: null, prefs: { music: true, fx: true, nonna: 'schietta', fast: false }, game: null, records: {}, medals: {}, codes: [], stats: { games: 0, sold: 0, cat: 0 }, me: { id: Duel.newId(), name: '' }, duels: {} });
   let store = blank(), cloud = null, cloudT = 0, writing = false, again = false;
-  const adopt = o => { const b = blank(); return o && o.v === 1 ? { ...b, ...o, prefs: { ...b.prefs, ...o.prefs }, stats: { ...b.stats, ...o.stats }, records: o.records || {}, medals: o.medals || {}, codes: o.codes || [] } : b; };
+  const adopt = o => { const b = blank(); return o && o.v === 1 ? { ...b, ...o, prefs: { ...b.prefs, ...o.prefs }, stats: { ...b.stats, ...o.stats }, records: o.records || {}, medals: o.medals || {}, codes: o.codes || [], me: { ...b.me, ...o.me }, duels: o.duels || {} } : b; };
   const readLocal = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
   function save() {
-    store.at = Date.now(); store.game = G ? E.strip(G) : null;
+    store.at = Date.now(); store.game = G && !G.over ? E.strip(G) : null; if (store.game && G.duel && store.duels[G.duel]) store.duels[G.duel].game = store.game;
     try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* memoria del browser non disponibile */ }
     clearTimeout(cloudT); cloudT = setTimeout(push, 900);
   }
   async function push() { if (!cloud) return; if (writing) { again = true; return; } writing = true; try { await cloud.set({ json: JSON.stringify(store) }); } catch (e) { /* riprova al prossimo salvataggio */ } writing = false; if (again) { again = false; push(); } }
   function merge(a, b) { // due dispositivi: tiene i record migliori e tutte le medaglie
-    const newer = (b.at || 0) > (a.at || 0) ? b : a, out = { ...newer, medals: { ...a.medals, ...b.medals }, records: { ...a.records }, codes: [...new Set([...a.codes, ...b.codes])].slice(-80), stats: {} };
+    const newer = (b.at || 0) > (a.at || 0) ? b : a, out = { ...newer, medals: { ...a.medals, ...b.medals }, records: { ...a.records }, codes: [...new Set([...a.codes, ...b.codes])].slice(-80), stats: {}, duels: { ...a.duels, ...b.duels } };
     for (const k in b.records) if (!out.records[k] || (b.records[k].code !== out.records[k].code && k === 'giorno' ? b.at > a.at : b.records[k].cash > out.records[k].cash)) out.records[k] = b.records[k];
     for (const k of ['games', 'sold', 'cat']) out.stats[k] = Math.max(a.stats[k] || 0, b.stats[k] || 0); return out;
   }
@@ -57,7 +57,10 @@
     cancelAnimationFrame(cashRaf); const from = cashShown, to = G.cash, t0 = performance.now(); if (Math.abs(to - from) < 1) { $('cash').textContent = eur(to); cashShown = to; return; }
     const step = t => { const q = Math.min(1, (t - t0) / 600); cashShown = Math.round(from + (to - from) * (1 - Math.pow(1 - q, 3))); $('cash').textContent = eur(cashShown); if (q < 1) cashRaf = requestAnimationFrame(step); }; cashRaf = requestAnimationFrame(step);
   }
-  let toastT = 0; const toast = (h, ms = 2600) => { $('toast').innerHTML = h; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), ms); };
+  let toastT = 0; const toast = (h, ms = 2600) => { // sempre sopra a tutto, anche ai fogli aperti
+    const el = $('toast'); el.innerHTML = h; clearTimeout(toastT); if (el.showPopover) { try { if (el.matches(':popover-open')) el.hidePopover(); el.showPopover(); void el.offsetWidth; } catch (e) { /* browser senza popover: resta un avviso normale */ } }
+    el.classList.add('on'); toastT = setTimeout(() => { el.classList.remove('on'); toastT = setTimeout(() => { try { el.hidePopover && el.hidePopover(); } catch (e) { /* già chiuso */ } }, 260); }, ms);
+  };
 
   // ---------- copertina ----------
   const MODEKEYS = ['classica', 'purista', 'follia', 'maratona', 'giorno', 'mia'];
@@ -69,12 +72,13 @@
   function home() {
     show('home'); const on = playing(), got = Object.keys(MEDALS).filter(k => store.medals[k]).length;
     $('intro').hidden = on || store.stats.games > 0; $('b-mode').hidden = on; $('b-mode').innerHTML = modeCard(store.mode, '<em>Cambia</em>');
-    $('b-play').innerHTML = on ? `Continua<small>${modeName(G.mode)}, giorno ${Math.min(G.day + 1, G.set.days)} di ${G.set.days}, ${eur(G.cash)} in cassa</small>` : 'Gioca'; $('b-new').hidden = !on;
+    $('b-play').innerHTML = on ? `Continua<small>${G.duel ? 'Sfida ' + G.duel : modeName(G.mode)}, giorno ${Math.min(G.day + 1, G.set.days)} di ${G.set.days}, ${eur(G.cash)} in cassa</small>` : 'Gioca'; $('b-new').hidden = !on;
+    const wait = Object.values(store.duels).filter(d => d.game).length; $('b-duel').innerHTML = Art.svg('sfida') + `<span>Sfida gli amici${on ? '' : `<small>${wait ? n1(wait, 'sfida da finire', 'sfide da finire') : 'Un codice, una classifica'}</small>`}</span>`;
     $('b-help').innerHTML = Art.svg('aiuto') + '<span>Come si gioca</span>'; $('b-medals').innerHTML = Art.svg('parete') + `<span>Maioliche<small>${got} su ${Object.keys(MEDALS).length}</small></span>`;
     Scene.stop(); Scene.set({ weather: 'sole', temp: 28, event: null, up: [], price: 100, stock: 9, stockMax: 9, signs: 4, idle: true }); Scene.clock(.3);
   }
   function modes() {
-    $('c-modes').innerHTML = MODEKEYS.map(m => `<button class="mode" data-m="${m}" aria-pressed="${m === store.mode}">${modeCard(m, '<i></i>')}</button>`).join('') + `<div class="end">${store.mode === 'mia' ? '<button class="alt" data-go="rules">Modifica le tue regole</button>' : ''}<button class="big" data-go="play">Gioca: ${modeName(store.mode)}</button>${playing() ? '<p>La partita in corso verrà sostituita.</p>' : ''}</div>`;
+    $('c-modes').innerHTML = MODEKEYS.map(m => `<button class="mode" data-m="${m}" aria-pressed="${m === store.mode}">${modeCard(m, '<i></i>')}</button>`).join('') + `<div class="end">${store.mode === 'mia' ? '<button class="alt" data-go="rules">Modifica le tue regole</button>' : ''}<button class="big" data-go="play">Gioca: ${modeName(store.mode)}</button>${playing() ? `<p>${G.duel ? 'La sfida in corso resta salvata in Sfida gli amici.' : 'La partita in corso verrà sostituita.'}</p>` : ''}</div>`;
   }
   function begin(code) {
     const m = store.mode, set = setFor(m); code = m === 'giorno' ? E.dayCode() : code || E.newCode();
@@ -117,7 +121,7 @@
 
   // ---------- giornata ----------
   function open() {
-    if (view !== 'plan' || !E.valid(G, dec)) return; const g = E.strip(G); undo = JSON.stringify(g); G.last = undefined;
+    if (view !== 'plan' || !E.valid(G, dec)) return; undo = JSON.stringify(E.strip(G)); G.moves = [...(G.moves || []), Duel.move(G.buf || '', dec)]; G.buf = '';
     const d = G.week[G.day], ev = evOf(G), hidden = ev && !evSeen(G); lastPlay = E.play(G, { ...dec }); const rec = lastPlay.rec; rec.risk = d.risk; store.stats.sold += rec.sold; G.phase = 'sera'; rec.kind = null; save();
     cashShown = rec.cashBefore; show('live'); cancelAnimationFrame(cashRaf); $('cash').textContent = eur(rec.cashBefore); $('dayn').textContent = `Giorno ${G.day + 1} di ${G.set.days}`;
     $('b-fast').setAttribute('aria-pressed', store.prefs.fast); Scene.set({ weather: d.real, temp: d.temp, event: ev }); Sound.fx('open'); if (d.real === 'temporale') Sound.fx('thunder');
@@ -177,11 +181,11 @@
     fama: ['cuore', 'Sulla bocca di tutti', 'Porta la fama al massimo'], bottega: ['bottega', 'Chiosco completo', 'Compra tutta la bottega in una partita'], maestro: ['limoni', 'Maestro limonaio', 'Chiudi una partita ufficiale con almeno il 78% del possibile'],
     prestito: ['gabbiano', 'Dal lavandino al cielo', 'Prendi il prestito della nonna e chiudi sopra 30 €'], gatto: ['gatto', 'Amico del gatto', 'Accarezza il gatto dieci volte'],
   };
-  function award(ids) { const fresh = ids.filter(i => i && !store.medals[i]); for (const i of fresh) store.medals[i] = Date.now(); if (fresh.length) { save(); setTimeout(() => Sound.fx('medal'), 350); } return fresh.map(i => `<div class="new">${Art.tile(MEDALS[i][0])}<div><b>Nuova maiolica: ${MEDALS[i][1]}</b><br>${MEDALS[i][2]}</div></div>`).join(''); }
+  function award(ids) { if (G && G.guest) return ''; const fresh = ids.filter(i => i && !store.medals[i]); for (const i of fresh) store.medals[i] = Date.now(); if (fresh.length) { save(); setTimeout(() => Sound.fx('medal'), 350); } return fresh.map(i => `<div class="new">${Art.tile(MEDALS[i][0])}<div><b>Nuova maiolica: ${MEDALS[i][1]}</b><br>${MEDALS[i][2]}</div></div>`).join(''); }
 
   // ---------- sera ----------
   function evening(resume) {
-    const r = G.hist[G.hist.length - 1], b = r.best, v = verdict(r); store.game = E.strip(G); save(); Scene.clock(1, resume);
+    const r = G.hist[G.hist.length - 1], b = r.best, v = verdict(r); save(); duelPush(); Scene.clock(1, resume);
     const med = award([r.sold && 'primo', !r.unsold && !r.dry && r.sold >= 15 && 'goccia', r.real === 'temporale' && r.profit > 0 && 'pioggia', r.eff >= .95 && r.best.profit > 300 && 'occhio', G.fame >= 1.499 && 'fama', G.cash >= 1e5 && 'mille']);
     const e = r.event && E.EVENTS[r.event], last = G.day >= G.set.days - 1, out = r.spendCups + r.spendSigns + r.fee, wide = Math.max(r.income, out, 1), df = Math.round(r.dFame / .9 * 50) / 10;
     const spent = [r.cups && `${n1(r.cups, 'bicchiere', 'bicchieri')} ${eur(r.spendCups)}`, r.signs && `${n1(r.signs, 'cartello', 'cartelli')} ${eur(r.spendSigns)}`, r.fee && `vigile ${eur(r.fee)}`].filter(Boolean).join(', ');
@@ -194,22 +198,23 @@
     $('report').innerHTML = `<div class="res"><h2 class="${r.profit < 0 ? 'neg' : r.profit ? '' : 'zero'}" tabindex="-1">${r.profit < 0 ? 'Oggi hai perso' : r.profit ? 'Oggi hai guadagnato' : 'Oggi sei in pari'}<b>${eur(Math.abs(r.profit))}</b></h2><p>${E.WEATHER[r.real].name}, ${r.temp} °C${e ? '<br>' + e.name : ''}</p></div>
       <div class="flow"><span>Entrati</span><div><i style="width:${(r.income / wide * 100).toFixed(1)}%;background:var(--paid)"></i></div><b>${eur(r.income)}</b><span>Spesi</span><div><i style="width:${(out / wide * 100).toFixed(1)}%;background:var(--coral)"></i></div><b>${eur(out)}</b>${spent ? `<small>${spent}</small>` : ''}</div>
       ${r.passed ? `<h3>${n1(r.passed, 'persona è passata', 'persone sono passate')}</h3>${rows}` : ''}${notes.length ? `<p class="key" style="display:block">${notes.join('. ').replace(/(^|\. )./g, c => c.toUpperCase())}.</p>` : ''}
-      ${speak(v.t, v.mood)}${med}
+      ${G.duel ? '<div class="vs" id="vs"></div>' : ''}${speak(v.t, v.mood)}${med}
       <h3>Le tue scelte</h3><p class="gain">${gain}</p>${fix}
       <div class="acts"><button class="big" id="b-next">${last ? 'Tira le somme' : `Vai al giorno ${G.day + 2}`}</button>${G.set.rewind && undo ? '<button class="alt" id="b-undo">Rigioca questo giorno</button>' : ''}</div>`;
-    $('toast').classList.remove('on'); show('report'); if (!resume) Sound.fx(r.eff >= .75 ? 'win' : r.profit < 0 ? 'lose' : 'tap'); const h = $('report').querySelector('h2'); h.focus({ preventScroll: true });
+    $('toast').classList.remove('on'); duelDay(); show('report'); if (!resume) Sound.fx(r.eff >= .75 ? 'win' : r.profit < 0 ? 'lose' : 'tap'); const h = $('report').querySelector('h2'); h.focus({ preventScroll: true });
     $('b-next').onclick = () => { Sound.fx('tap'); G.phase = null; E.nextDay(G); undo = null; if (G.over) return final(); dec = { cups: r.cups, price: r.price, signs: r.signs }; morning(); };
     if ($('b-undo')) $('b-undo').onclick = () => { const o = JSON.parse(undo); G = E.hydrate(o); G.phase = null; G.official = false; undo = null; dec = { cups: r.cups, price: r.price, signs: r.signs }; morning(); toast('<span>Giorno riavvolto<small>Conosci già la folla: questa partita non fa record.</small></span>', 3400); };
   }
   function bust() {
     show('report'); save(); Scene.clock(.8); Sound.fx('lose'); const can = !G.loan;
     $('report').innerHTML = `<div class="res"><h2 tabindex="-1">Sei al verde</h2></div>${speak(can ? 'In tasca non hai nemmeno un limone. Ti presto 2 €, ma alla fine ne rivoglio 3. Sono tua nonna, mica una santa.' : 'Un prestito te l\u2019ho già fatto. Il secondo te lo fa la banca.', 'male') || `<p>${can ? 'Non hai abbastanza soldi nemmeno per un bicchiere.' : 'Il prestito l\u2019hai già usato.'}</p>`}<div class="acts" style="margin-top:14px">${can ? '<button class="big" id="b-loan">Prendi 2 €, ne ridarai 3</button>' : ''}<button class="${can ? 'alt' : 'big'}" id="b-shut">Chiudi bottega</button></div>`;
-    if (can) $('b-loan').onclick = () => { E.lend(G); Sound.fx('coin'); dec = { cups: 6, price: 100, signs: 0 }; morning(); }; $('b-shut').onclick = () => { E.finish(G); final(); };
+    if (can) $('b-loan').onclick = () => { E.lend(G); G.buf = (G.buf || '') + 'L'; Sound.fx('coin'); dec = { cups: 6, price: 100, signs: 0 }; morning(); }; $('b-shut').onclick = () => { E.finish(G); G.moves = [...(G.moves || []), (G.buf || '') + 'X']; G.quit = true; final(); };
   }
 
   // ---------- finale ----------
   function final() {
     const s = E.summary(G), key = recKey(G.mode, G.set), old = store.records[key], valid = G.official && !G.set.rewind, full = G.hist.length >= G.set.days, isRec = valid && full && (!old || (G.mode === 'giorno' && old.code !== G.code) || G.cash > old.cash);
+    if (G.duel) duelPush();
     if (isRec) store.records[key] = { cash: G.cash, code: G.code, eff: s.eff }; const loan = G.loan;
     const med = award([G.cash > 8860 && 'record', G.cash > 20000 && G.set.days <= 7 && 'duecento', valid && full && s.eff >= .78 && 'maestro', loan && G.cash > 3000 && 'prestito']);
     const top = Math.max(1, ...G.hist.map(h => Math.max(h.profit, h.best.profit))), say = (() => {
@@ -218,21 +223,24 @@
       if (m === s.missed) return [`${n1(s.dry, 'cliente è rimasto', 'clienti sono rimasti')} a secco: ${eur(s.missed)} mancati. Quando finisci la limonata, il giorno dopo alza il prezzo o le dosi.`, 'male'];
       if (s.high > s.low) return [`Sei partito caro ${n1(s.high, 'giorno', 'giorni')} su ${G.hist.length}. Con le nuvole il prezzo si abbassa, l\u2019orgoglio pure.`, 'male']; if (s.low) return [`Hai chiesto troppo poco ${n1(s.low, 'giorno', 'giorni')} su ${G.hist.length}. Col caldo la gente paga: chiedi.`, 'male']; return ['Nessun errore grosso, tanti piccoli. Il margine sta nei giorni di sole: lì osa di più.', 'ok'];
     })();
-    $('final').innerHTML = `<h2 tabindex="-1">${s.rank}</h2><div class="tot">${eur(G.cash)}</div><p>${isRec ? `<b>Nuovo record in ${modeName(G.mode)}.</b> ` : old && valid ? `Il record in ${modeName(G.mode)} resta ${eur(old.cash)}. ` : !valid ? 'Partita di allenamento, senza record. ' : ''}${loan ? (G.repaid >= loan ? 'La nonna si è ripresa i suoi 3 €. ' : `La nonna rivoleva 3 €, ha trovato ${eur(G.repaid)}. `) : ''}${G.shopSpent ? `Hai investito ${eur(G.shopSpent)} in bottega.` : ''}</p>
+    const canDare = !G.duel && !G.set.rewind && !G.repeat && (G.moves || []).length === G.hist.length + (G.quit ? 1 : 0);
+    $('final').innerHTML = `<h2 tabindex="-1">${s.rank}</h2><div class="tot">${eur(G.cash)}</div><p>${G.guest ? `Partita di ${esc(G.guest)}. ` : ''}${isRec ? `<b>Nuovo record in ${modeName(G.mode)}.</b> ` : old && valid ? `Il record in ${modeName(G.mode)} resta ${eur(old.cash)}. ` : !valid && !G.duel ? 'Partita di allenamento, senza record. ' : ''}${loan ? (G.repaid >= loan ? 'La nonna si è ripresa i suoi 3 €. ' : `La nonna rivoleva 3 €, ha trovato ${eur(G.repaid)}. `) : ''}${G.shopSpent ? `Hai investito ${eur(G.shopSpent)} in bottega.` : ''}</p>
       <div class="eff" role="img" aria-label="${pct(s.eff)} del possibile"><i style="width:${pct(s.eff)}"></i></div><p>Hai preso il <b>${pct(s.eff)}</b> di quello che si poteva guadagnare giorno per giorno: ${eur(s.got)} su ${eur(s.top)}.</p>
-      ${speak(...say)}${med}<div class="days" role="img" aria-label="Utile di ogni giorno confrontato con il massimo possibile">${G.hist.map(h => `<div title="Giorno ${h.day + 1}: ${eur(h.profit)} su ${eur(h.best.profit)}"><i class="b" style="height:${(Math.max(0, h.best.profit) / top * 100).toFixed(1)}%"></i><i class="m k1" style="height:${(Math.max(0, h.profit) / top * 100).toFixed(1)}%"></i></div>`).join('')}</div>${G.hist.length <= 14 ? `<div class="ic">${G.hist.map(h => Art.svg(h.real)).join('')}</div>` : ''}<div class="key" style="margin-bottom:14px"><span><i class="k1"></i>il tuo utile</span><span><i class="b" style="background:light-dark(#ffe88a,#5f6aa8)"></i>il massimo possibile</span></div>
-      <div class="acts"><button class="big" id="b-again">Nuova partita</button><div class="two"><button class="alt" id="b-same">Stessa settimana</button><button class="alt" id="b-copy">Copia risultato</button></div><button class="alt" id="b-home">Torna alla copertina</button></div>`;
-    const g = G, txt = `Due euro, ${modeName(g.mode)}: ${eur(g.cash)}, ${s.rank}, ${pct(s.eff)} del possibile. Codice settimana ${g.code}`; G.over = true; show('final'); G = g; store.game = null; const keep = G; G = null; save(); G = keep; Scene.clock(1);
+      ${G.duel ? '<div class="vs" id="vsend" style="margin-bottom:4px"></div>' : ''}${speak(...say)}${med}<div class="days" role="img" aria-label="Utile di ogni giorno confrontato con il massimo possibile">${G.hist.map(h => `<div title="Giorno ${h.day + 1}: ${eur(h.profit)} su ${eur(h.best.profit)}"><i class="b" style="height:${(Math.max(0, h.best.profit) / top * 100).toFixed(1)}%"></i><i class="m k1" style="height:${(Math.max(0, h.profit) / top * 100).toFixed(1)}%"></i></div>`).join('')}</div>${G.hist.length <= 14 ? `<div class="ic">${G.hist.map(h => Art.svg(h.real)).join('')}</div>` : ''}<div class="key" style="margin-bottom:14px"><span><i class="k1"></i>il tuo utile</span><span><i class="b" style="background:light-dark(#ffe88a,#5f6aa8)"></i>il massimo possibile</span></div>
+      <div class="acts">${G.duel ? '<button class="big" id="b-rank">Vedi la classifica</button>' : `<button class="big" id="b-again">Nuova partita</button><div class="two"><button class="alt" id="b-same">Rigioca la settimana</button>${canDare ? '<button class="alt" id="b-dare">Sfida gli amici</button>' : '<button class="alt" id="b-copy">Copia risultato</button>'}</div>`}<button class="alt" id="b-home">Torna alla copertina</button></div>`;
+    const g = G, txt = `Due euro, ${modeName(g.mode)}: ${eur(g.cash)}, ${s.rank}, ${pct(s.eff)} del possibile. Codice settimana ${g.code}`; G.over = true; duelEnd(); show('final'); G = g; store.game = null; const keep = G; G = null; save(); G = keep; Scene.clock(1);
     if (s.eff >= .62) { Sound.fx('win'); Scene.set({ event: 'festa', idle: true }); }
-    $('b-again').onclick = () => { if (store.mode === 'giorno') store.mode = 'classica'; begin(); }; $('b-same').onclick = () => { store.mode = g.mode === 'giorno' ? 'classica' : g.mode; if (g.mode === 'mia') store.custom = { ...g.set }; begin(g.code); }; $('b-home').onclick = () => { G = null; home(); };
-    $('b-copy').onclick = async () => { try { await navigator.clipboard.writeText(txt); toast('<span>Risultato copiato</span>', 1600); } catch (e) { toast(`<span><small>${esc(txt)}</small></span>`, 7000); } };
+    const on = (id, f) => { if ($(id)) $(id).onclick = f; };
+    on('b-rank', () => openRoom(g.duel)); on('b-dare', () => { solo = { m: g.mode === 'giorno' ? 'classica' : g.mode, c: g.code, set: g.set, k: g.moves.join('_'), cash: g.cash }; page = 'new'; sheet('duel'); });
+    on('b-again', () => { if (store.mode === 'giorno') store.mode = 'classica'; begin(); }); on('b-same', () => { store.mode = g.mode === 'giorno' ? 'classica' : g.mode; if (g.mode === 'mia') store.custom = { ...g.set }; begin(g.code); }); $('b-home').onclick = () => { G = null; Net.close(); home(); };
+    on('b-copy', async () => { try { await navigator.clipboard.writeText(txt); toast('<span>Risultato copiato</span>', 1600); } catch (e) { toast(`<span><small>${esc(txt)}</small></span>`, 7000); } });
   }
 
   // ---------- bottega e taccuino ----------
   function shop() {
     $('c-shop').innerHTML = `<p>In cassa hai ${eur(G.cash)}. Quello che compri resta fino a fine partita e si vede sul chiosco. ${n1(G.set.days - G.day, 'giorno', 'giorni')} per ripagarlo, oggi compreso.</p>` + Object.entries(E.SHOP).filter(([, i]) => !i.needs || G.set[i.needs]).map(([k, i]) => { const own = G.up.includes(k); return `<div class="it">${Art.svg(k)}<div><b>${i.name}</b><small>${i.text}</small></div><button class="big" data-buy="${k}" ${own || G.cash < i.price ? 'disabled' : ''}>${own ? 'Tuo' : eur(i.price)}</button></div>`; }).join('');
   }
-  $('c-shop').onclick = e => { const k = e.target.dataset.buy; if (!k || !E.buy(G, k)) return; Sound.fx('buy'); clampDec(); save(); hud(); paint(); Scene.set({ up: [...G.up] }); shop(); const all = Object.entries(E.SHOP).filter(([, i]) => !i.needs || G.set[i.needs]).every(([x]) => G.up.includes(x)); if (all) { const m = award(['bottega']); if (m) toast(m, 3400); } };
+  $('c-shop').onclick = e => { const k = e.target.dataset.buy; if (!k || !E.buy(G, k)) return; G.buf = (G.buf || '') + Duel.TAG[k]; Sound.fx('buy'); clampDec(); save(); hud(); paint(); Scene.set({ up: [...G.up] }); shop(); const all = Object.entries(E.SHOP).filter(([, i]) => !i.needs || G.set[i.needs]).every(([x]) => G.up.includes(x)); if (all) { const m = award(['bottega']); if (m) toast(m, 3400); } };
   function notes() {
     const h = G.hist; $('c-notes').innerHTML = h.length ? `<p>Prima di decidere, cerca un giorno simile a oggi: ti dice quanta gente passa e a che prezzo compra.</p><table class="nt"><tr><th>Giorno</th><th>Prezzo</th><th>Fatti</th><th>Venduti</th><th>Ne volevano</th></tr>${[...h].reverse().map(r => `<tr><td>${Art.svg(r.real)}<span>${r.day + 1}, ${r.temp}°</span></td><td>${(r.price / 100).toFixed(2).replace('.', ',')}</td><td>${r.stock}</td><td>${r.sold}</td><td>${r.sold + r.dry}</td></tr>${r.event ? `<tr><td colspan="5" style="display:table-cell;border:0;padding:0 0 6px;font-size:14px;font-weight:500;color:var(--soft);text-align:left">${E.EVENTS[r.event].name}</td></tr>` : ''}`).join('')}</table>` : '<p>Vuoto. Da stasera qui trovi, per ogni giorno, il meteo, il prezzo, quanti bicchieri hai fatto e quanti ne avrebbero voluti.</p>';
   }
@@ -253,8 +261,7 @@
     <h3>Imprevisti</h3><div class="row"><div><b>${s.events ? n1(s.events, 'imprevisto', 'imprevisti') + ' a settimana' : 'Nessun imprevisto'}</b></div><div class="full"><input type="range" id="s-events" min="0" max="7" value="${s.events}" style="--p:${(s.events / 7 * 100).toFixed(0)}%" aria-label="Imprevisti a settimana"></div></div>
     ${s.events ? `<div class="row"><div><b>Quando li scopri</b><small>I prezzi del mercato li vedi sempre al mattino</small></div><div class="full">${seg('eventsWhen', [['mattina', 'Al mattino'], ['sorpresa', 'A chiosco aperto']], s.eventsWhen)}</div></div><div class="row"><label for="s-strong"><b>Effetti esagerati</b><small>Ogni imprevisto colpisce molto più forte</small></label>${sw('strong', s.strong)}</div>
     <h3>Quali possono capitare</h3><p>${on ? `${on} su ${Object.keys(E.EVENTS).length} nel mazzo.` : 'Mazzo vuoto: non capiterà niente.'}</p><div class="evs">${Object.keys(E.EVENTS).map(k => { const e = E.strong(E.EVENTS[k], s.strong); return `<label for="e-${k}">${Art.svg(k)}<span class="row" style="display:block;padding:0;border:0"><b>${e.name}</b><small>${e.text}</small></span>${sw('ev:' + k, !s.off.includes(k), 'e-' + k)}</label>`; }).join('')}</div>` : ''}
-    <h3>Codice settimana</h3><p>Stesso codice e stesse regole danno lo stesso meteo e la stessa folla: passalo a un amico e confrontatevi.${live ? ` Questa partita è <b>${G.code}</b>.` : ''}</p><form class="st" id="f-code"><input class="txt" id="code" maxlength="5" placeholder="${live ? G.code : 'K4X2P'}" aria-label="Codice settimana" autocomplete="off" autocapitalize="characters"><button class="big" style="font-size:16px;min-height:48px">Gioca il codice</button></form>
-    <h3>Ricomincia da zero</h3><p>Cancella record, maioliche e partita in corso.</p><button class="alt" data-go="wipe">Cancella tutto</button><p style="margin-top:22px;text-align:center">Versione 4</p>`;
+    <h3>Ricomincia da zero</h3><p>Cancella record, maioliche e partita in corso.</p><button class="alt" data-go="wipe">Cancella tutto</button><p style="margin-top:22px;text-align:center">Versione 5</p>`;
     $('c-set').scrollTop = y;
   }
   function tweak(k, v) { if (['nonna'].includes(k)) store.prefs[k] = v; else { store.custom = { ...setFor(store.mode), [k]: v }; store.mode = 'mia'; } save(); settings(); if (view === 'home') home(); }
@@ -265,30 +272,134 @@
     if (go === 'wipe') { if (b.dataset.sure) { store = blank(); G = null; try { localStorage.removeItem(KEY); } catch (x) { /* niente da cancellare */ } save(); $('d-set').close(); applyPrefs(); home(); toast('<span>Cancellato tutto</span>', 1800); } else { b.dataset.sure = 1; b.textContent = 'Sicuro? Tocca di nuovo per cancellare'; } }
   };
   $('c-set').onchange = e => { const t = e.target; if (t.dataset.t) { const k = t.dataset.t; if (k.startsWith('ev:')) { const x = k.slice(3), s = setFor(store.mode); tweak('off', t.checked ? s.off.filter(o => o !== x) : [...s.off, x]); } else if (['music', 'fx', 'fast'].includes(k)) { store.prefs[k] = t.checked; applyPrefs(); save(); } else tweak(k, t.checked); const f = $(t.id); f && f.focus({ preventScroll: true }); } if (t.id === 's-events') { tweak('events', +t.value); $('s-events').focus({ preventScroll: true }); } };
-  $('c-set').onsubmit = e => { e.preventDefault(); const c = $('code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 5) { toast('<span>Il codice ha cinque lettere o numeri</span>'); return; } if (store.mode === 'giorno') store.mode = 'classica'; $('d-set').close(); begin(c); };
-  function leave() { if (Scene.busy()) Scene.stop(); if (view === 'live') G.phase = 'sera'; if (G && G.over) G = null; home(); }
+  function leave() { Net.close(); if (Scene.busy()) Scene.stop(); if (view === 'live') G.phase = 'sera'; if (G && G.over) G = null; home(); }
 
   // ---------- altri fogli ----------
   function medals() { const n = Object.keys(MEDALS).filter(k => store.medals[k]).length; $('c-medals').innerHTML = `<p>${n} su ${Object.keys(MEDALS).length} sulla parete. In tutto hai venduto ${n1(store.stats.sold, 'bicchiere', 'bicchieri')} in ${n1(store.stats.games, 'partita', 'partite')}.</p><div class="tls">${Object.entries(MEDALS).map(([k, m]) => `<div class="${store.medals[k] ? '' : 'off'}">${Art.tile(m[0], !!store.medals[k])}<b>${m[1]}</b>${m[2]}</div>`).join('')}</div>`; }
   function help() {
-    $('c-help').innerHTML = `<div class="how">${[['cup', 'Ogni mattina decidi quanti bicchieri preparare, a che prezzo venderli e quanti cartelli mettere. Quello che avanza la sera si butta.'], ['gente', 'Ogni passante ha un suo prezzo massimo. Se chiedi di più tira dritto, se chiedi di meno compra. Col caldo passa più gente ed è disposta a pagare di più.'], ['cartello', 'I cartelli portano gente, ma ognuno rende meno del precedente.'], ['temporale', 'La previsione ha un rischio dichiarato: se dice 30%, tre volte su dieci va davvero così.'], ['corsa', 'Gli imprevisti possono aiutarti o rovinarti la giornata. Li accendi, li spegni e scegli quanti dalle impostazioni.'], ['limoni', 'I limoni accanto alla cassa sono la fama. Chi resta a secco o trova prezzi assurdi ne parla in giro, e domani passa meno gente.'], ['bottega', 'La bottega vende attrezzi che restano fino alla fine. Prima li compri, più rendono.'], ['occhio', 'La sera vedi la mossa migliore, calcolata sulla stessa folla e con gli stessi soldi in tasca. Il titolo finale dipende da quanta parte ne hai presa.']].map(x => `<div>${Art.svg(x[0])}<p>${x[1]}</p></div>`).join('')}</div>`;
+    $('c-help').innerHTML = `<div class="how">${[['cup', 'Ogni mattina decidi quanti bicchieri preparare, a che prezzo venderli e quanti cartelli mettere. Quello che avanza la sera si butta.'], ['gente', 'Ogni passante ha un suo prezzo massimo. Se chiedi di più tira dritto, se chiedi di meno compra. Col caldo passa più gente ed è disposta a pagare di più.'], ['cartello', 'I cartelli portano gente, ma ognuno rende meno del precedente.'], ['temporale', 'La previsione ha un rischio dichiarato: se dice 30%, tre volte su dieci va davvero così.'], ['corsa', 'Gli imprevisti possono aiutarti o rovinarti la giornata. Li accendi, li spegni e scegli quanti dalle impostazioni.'], ['limoni', 'I limoni accanto alla cassa sono la fama. Chi resta a secco o trova prezzi assurdi ne parla in giro, e domani passa meno gente.'], ['sfida', 'In Sfida gli amici crei una partita e ottieni un codice. Chi lo inserisce gioca la tua stessa settimana, e la classifica è una sola per tutti.'], ['bottega', 'La bottega vende attrezzi che restano fino alla fine. Prima li compri, più rendono.'], ['occhio', 'La sera vedi la mossa migliore, calcolata sulla stessa folla e con gli stessi soldi in tasca. Il titolo finale dipende da quanta parte ne hai presa.']].map(x => `<div>${Art.svg(x[0])}<p>${x[1]}</p></div>`).join('')}</div>`;
   }
-  const FILL = { modes, set: settings, shop, notes, medals, help };
+  const FILL = { duel: duelSheet, modes, set: settings, shop, notes, medals, help };
   function sheet(n) { FILL[n](); Sound.fx('paper'); const d = $('d-' + n); d.showModal(); d.querySelector('.sc').scrollTop = 0; }
   document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) d.close(); }));
+
+  // ---------- sfida alla limonata ----------
+  let page = 'home', solo = null, pick2 = 'classica', roomTag = '', met = {}, late = {}, redraw = 0; // met: partite in cui abbiamo già trovato qualcuno in rete
+  const SITE = 'https://lorenzopetruzziello-prog.github.io/due-euro/';
+  const duels = () => Object.entries(store.duels).sort((a, b) => b[1].at - a[1].at), mineOf = d => d.e.find(x => x.i === store.me.id), days = d => Duel.rules(d).days;
+  const doneBy = (d, x) => { const o = x && Duel.replay(d, x.k); return !!(o && o.done); }, who = (d, x) => x.i === store.me.id ? 'Tu' : esc(x.n);
+  function watch(tag) { // ci si collega alla partita e si ascoltano gli altri
+    const d = store.duels[tag]; if (!d) return;
+    Net.open(tag, { state: netLine, got: (k, body) => heard(tag, d, k, body) });
+    if (d.known) Net.put('info', Duel.info(d)); for (const x of d.e) Net.put(x.i, Duel.entry(x));
+  }
+  function heard(tag, d, k, body) {
+    met[tag] = true;
+    if (k === 'info') { const o = !d.known && Duel.readInfo(body); if (!o) return; d.known = true; d.by = o.by; if (d.m === 'mia') d.r = o.r; save(); Net.put('info', Duel.info(d)); for (const [a, b] of Object.entries(late[tag] || {})) heard(tag, d, a, b); delete late[tag]; refresh(); return; }
+    if (d.m === 'mia' && !d.known) { (late[tag] = late[tag] || {})[k] = body; return; } // le regole non sono ancora arrivate
+    const ev = Duel.accept(d, k, body); if (!ev) return; save(); Net.put(k, Duel.entry(d.e.find(x => x.i === k)));
+    clearTimeout(redraw); redraw = setTimeout(refresh, 150); if (k === store.me.id || view === 'live') return;
+    if (ev.done) { toast(Art.svg('corona') + `<span>${esc(ev.n)} ha finito<small>${eur(ev.cash)}</small></span>`, 3200); Sound.fx('win'); } else if (ev.joined && !ev.day) { toast(Art.svg('sfida') + `<span>${esc(ev.n)} è della partita</span>`, 2200); Sound.fx('tap'); }
+  }
+  function refresh() { if ($('d-duel').open && page === 'room' && !$('d-guest')) { const y = $('c-duel').scrollTop; duelSheet(); $('c-duel').scrollTop = y; } if (G && G.duel) { duelDay(); duelEnd(); } }
+  function duelPush() { // dopo ogni giorno le mosse entrano in classifica
+    const d = G && G.duel && store.duels[G.duel]; if (!d) return; const k = (G.moves || []).join('_'); let x = d.e.find(e => e.i === G.pid); if (!x) { x = { i: G.pid, n: G.guest || store.me.name, k: '' }; d.e.push(x); }
+    if (k.length > x.k.length && Duel.replay(d, k)) x.k = k; d.at = Date.now(); if (G.over) d.game = null; save(); if (Net.tag() !== G.duel) watch(G.duel); else Net.put(x.i, Duel.entry(x));
+  }
+  const row = (pos, name, sub, val, me) => `<div class="rk${me ? ' me' : ''}"><b>${pos}</b><span>${name}${sub ? `<small>${sub}</small>` : ''}</span><b>${val}</b></div>`;
+  function duelDay() { // la sera: a che punto erano gli altri dopo lo stesso giorno
+    const el = $('vs'), d = G && store.duels[G.duel]; if (!el || !d) return; const i = G.hist.length - 1, l = Duel.evening(d, i), at = l.findIndex(x => x.i === G.pid), cut = l.length > 5 ? [...l.slice(0, 4), l[Math.max(4, at)]] : l;
+    el.innerHTML = `<h3>La sfida dopo il giorno ${i + 1}</h3>` + (l.length < 2 ? `<p>${d.e.length > 1 ? 'Sei il primo ad arrivare fin qui. Gli altri devono ancora raggiungerti.' : 'Per ora giochi da solo: manda il codice agli amici.'}</p>` : cut.map(x => row(l.findIndex(y => y.cash === x.cash) + 1, who(d, x), '', eur(x.cash), x.i === G.pid)).join(''));
+  }
+  function duelEnd() {
+    const el = $('vsend'), d = G && store.duels[G.duel]; if (!el || !d) return; const { done, live } = Duel.board(d), me = done.find(x => x.i === G.pid); if (!me) return;
+    el.innerHTML = `<h3>${done.length > 1 ? `Sei ${me.pos}º su ${done.length} arrivati` : 'Sei il primo a finire'}</h3>` + (done.length > 1 ? done.slice(0, 4).map(x => row(x.pos, who(d, x), '', eur(x.cash), x.i === G.pid)).join('') : '') + (live.length ? `<p style="padding-top:8px">${live.length === 1 ? 'Manca ancora ' + who(d, live[0]) : `Mancano ancora in ${live.length}`}: la classifica si aggiorna da sola.</p>` : '');
+  }
+  function netLine() { const el = $('netl'), d = store.duels[roomTag]; if (!el || !d) return; const up = Net.up(); el.className = 'net' + (up ? ' ok' : ''); el.lastChild.textContent = up ? 'Classifica in diretta' : navigator.onLine === false ? 'Senza internet: la classifica si aggiorna quando torni in linea' : 'Mi collego alla classifica…'; }
+  function openRoom(tag) { roomTag = tag; page = 'room'; if ($('d-duel').open) duelSheet(); else sheet('duel'); watch(tag); $('c-duel').scrollTop = 0; netLine(); }
+  function keep(d) { // al massimo venti sfide: si tolgono le più vecchie, mai quelle da finire
+    const tag = Duel.tag(d); store.duels[tag] = d; for (const [t] of duels().filter(([t, x]) => t !== tag && !x.game).slice(19)) delete store.duels[t]; save(); return tag;
+  }
+  const addMe = (d, k) => { if (!mineOf(d) && d.e.length < Duel.MAX) d.e.push({ i: store.me.id, n: store.me.name, k: k || '' }); };
+  function nameOk() { const el = $('d-name'); if (!el) return !!store.me.name; const n = Duel.cleanName(el.value); el.classList.toggle('bad', !n); if (!n) { el.focus(); toast('<span>Scrivi il tuo nome</span>', 1800); return false; } store.me.name = n; save(); return true; }
+  const nameField = () => `<label class="fld">Il tuo nome in classifica<input id="d-name" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(store.me.name)}" placeholder="Va bene un soprannome"><small>Passa da un servizio pubblico: meglio un soprannome.</small></label>`;
+  const PICK = { classica: '7 giorni, 2 imprevisti', purista: '7 giorni, niente imprevisti', follia: '7 giorni, tutto esagerato', maratona: '30 giorni' };
+  const modeList = () => `<div class="pick">${[...Object.keys(PICK), 'mia'].map(m => `<button data-p="${m}" aria-pressed="${m === pick2}">${Art.svg(MODEART[m])}<span><b>${modeName(m)}</b><small>${PICK[m] || modeText(m)}</small></span><i></i></button>`).join('')}</div>`;
+  function race(d, rows) { // l'andamento dei soldi, giorno per giorno
+    const top = rows.slice(0, 5), start = Duel.rules(d).cash, n = days(d), mx = Math.max(start, ...top.flatMap(x => x.trace)) * 1.06, W = 340, H = 176, X = i => 8 + i * (W - 108) / n, Y = v => H - 22 - v / mx * (H - 34), col = ['#2a6df0', '#e5432f', '#2f9a4e', '#e08600', '#9a55c8'];
+    const lab = top.map((x, i) => ({ y: Y(x.trace[n - 1]), i })).sort((a, b) => a.y - b.y); for (let i = 1; i < lab.length; i++) lab[i].y = Math.max(lab[i].y, lab[i - 1].y + 15); const over = lab.length ? lab[lab.length - 1].y - (H - 14) : 0; if (over > 0) for (const l of lab) l.y -= over;
+    return `<svg class="race" viewBox="0 0 ${W} ${H}" role="img" aria-label="Soldi in cassa giorno per giorno"><path d="M8 ${H - 22}H${X(n)}" stroke="var(--line)" stroke-width="2"/>${(n > 14 ? [10, 20, 30] : Array.from({ length: n }, (_, i) => i + 1)).map(i => `<text x="${X(i)}" y="${H - 6}" text-anchor="middle" fill="var(--soft)" style="font-weight:500">${i}</text>`).join('')}${top.map((x, i) => `<path d="M${X(0)} ${Y(start).toFixed(1)}${x.trace.map((v, j) => `L${X(j + 1).toFixed(1)} ${Y(v).toFixed(1)}`).join('')}" fill="none" stroke="${col[i]}" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(n)}" cy="${Y(x.trace[n - 1]).toFixed(1)}" r="4.500" fill="${col[i]}"/>`).reverse().join('')}${lab.map(l => `<text x="${X(n) + 10}" y="${(l.y + 4).toFixed(1)}" fill="${col[l.i]}">${who(d, top[l.i])}</text>`).join('')}</svg>`;
+  }
+  function duelHome() {
+    const l = duels(); $('t-duel').textContent = 'Sfida alla limonata';
+    return `<p>Stessa settimana, stesso meteo, stessi clienti per tutti. Vince chi chiude con più soldi. Ognuno gioca quando vuole.</p>${nameField()}<button class="big" data-q="new">Crea una partita</button><div class="enter"><h3>Unisciti a una partita</h3><form id="f-join"><input id="d-code" maxlength="60" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="CODICE" aria-label="Codice della partita"><button class="big">Unisciti</button></form><p class="err" id="d-err" role="alert"></p></div>
+      ${l.length ? `<h3>Le tue partite</h3>${l.map(([t, d]) => { const b = Duel.board(d), me = b.done.find(x => x.i === store.me.id); return `<button class="dl" data-r="${t}"><span><b>${t}</b><small>${modeName(d.m)}, ${n1(d.e.length, 'giocatore', 'giocatori')}${b.done.length > 1 ? `, in testa ${who(d, b.done[0]).replace('Tu', 'tu')}` : ''}</small></span><em>${d.game && !me ? `Giorno ${Math.min(d.game.day + 1, days(d))}` : me ? `${me.pos}º su ${b.done.length}` : 'Da giocare'}</em></button>`; }).join('')}` : ''}`;
+  }
+  function verdictOf(d, b) { // la nonna sulla classifica
+    const w = b.done[0], z = b.done[1]; if (!z) return ''; const gap = w.cash - z.cash, me = w.i === store.me.id;
+    return gap === 0 ? 'Pari al centesimo. Non esiste: rivincita, subito.' : gap < 500 ? `${me ? 'Sei davanti' : esc(w.n) + ' è davanti'} per ${eur(gap)}. Una mancia. Io la rigiocherei.` : w.cash > z.cash * 2 ? `${me ? 'Hai fatto' : esc(w.n) + ' ha fatto'} più del doppio del secondo. Gli altri la limonata la vendevano o la regalavano?` : `${eur(gap)} tra il primo e il secondo. Stessa piazza, stessi clienti: niente scuse.`;
+  }
+  function duelRoom(d) {
+    const b = Duel.board(d), many = b.done.length > 1, fin = doneBy(d, mineOf(d)), ready = d.m !== 'mia' || d.known, s = ready ? Duel.rules(d) : null, idle = fin && !d.game; $('t-duel').textContent = many && !b.live.length ? 'Classifica finale' : 'Partita';
+    const intro = ready ? `${d.by && d.by !== store.me.name ? `Creata da ${esc(d.by)}. ` : ''}${modeName(d.m)}: ${n1(s.days, 'giorno', 'giorni')}, ${eur(s.cash)} in tasca.${d.e.length < 2 && !fin ? ' Dai il codice agli amici: lo scrivono in Sfida gli amici.' : ''}` : 'Aspetto le regole da chi ha creato la partita…';
+    const play = !ready || idle ? '' : `<button class="big" data-q="play">${d.game ? `${d.game.guest ? `Riprende ${esc(d.game.guest)}` : 'Riprendi'}: giorno ${Math.min(d.game.day + 1, s.days)}` : 'Gioca la tua partita'}</button>`;
+    const pod = many ? `<div class="pod">${[1, 0, 2].map(i => { const x = b.done[i]; return x ? `<div class="p${i + 1}">${i ? '' : Art.svg('corona')}<b>${who(d, x)}</b><span>${eur(x.cash)}</span><i>${x.pos}</i></div>` : '<div></div>'; }).join('')}</div>` : '';
+    const rest = !ready ? '' : (many ? b.done.slice(3) : b.done).map(x => row(x.pos, who(d, x), pct(x.eff) + ' del possibile', eur(x.cash), x.i === store.me.id)).join('') + b.live.map(x => row('·', who(d, x), x.trace.length ? `giorno ${Math.min(x.trace.length + 1, s.days)} di ${s.days}` : x.i === store.me.id ? 'devi ancora iniziare' : 'deve ancora iniziare', x.trace.length ? eur(x.cash) : '', x.i === store.me.id)).join('');
+    const say = { top: x => `${signed(x.top)} nel giorno ${x.day}`, eff: x => `${pct(x.eff)} di quello che si poteva guadagnare`, unsold: x => n1(x.unsold, 'bicchiere buttato', 'bicchieri buttati'), dry: x => `${n1(x.dry, 'cliente rimasto', 'clienti rimasti')} a secco` };
+    const pz = Duel.prizes(b.done).map(([ic, t, x, f]) => `<div class="pz">${Art.svg(ic)}<div><b>${t}: ${who(d, x).replace(/^Tu$/, 'tu')}</b><span>${say[f](x)}</span></div></div>`).join(''), v = verdictOf(d, b);
+    return `<div class="code" role="img" aria-label="Codice ${roomTag.split('').join(' ')}">${roomTag.split('').map(c => `<b>${c}</b>`).join('')}</div><p class="net" id="netl"><i></i><span></span></p><p style="text-align:center">${intro}</p>
+      <div class="end2">${play}<button class="${idle ? 'big' : 'alt'}" data-q="send">${fin && many ? 'Manda la classifica' : 'Manda il codice'}</button>${idle ? '<div class="two"><button class="alt" data-q="guest">Passa il telefono</button><button class="alt" data-q="again">Rivincita</button></div>' : ''}</div>
+      ${pod}${many ? '' : ready ? '<h3>Chi c\u2019è</h3>' : ''}${rest}${v ? speak(v, 'wow') : ''}${many ? `<h3>I soldi, giorno per giorno</h3>${race(d, b.done)}` : ''}${pz ? `<h3>Premi</h3>${pz}` : ''}<div class="end2"><button class="alt" data-q="home">Tutte le partite</button></div>`;
+  }
+  function duelSheet() {
+    const d = store.duels[roomTag]; if (page === 'room' && !d) page = 'home';
+    if (page === 'new') { $('t-duel').textContent = solo ? 'Sfida gli amici' : 'Crea una partita'; $('c-duel').innerHTML = solo ? `<p>I tuoi amici giocheranno la settimana che hai appena finito. Da battere: <b>${eur(solo.cash)}</b>.</p>${nameField()}<button class="big" data-q="make">Crea la partita</button>` : `<p>Con quali regole giocate?</p>${modeList()}<button class="big" data-q="make">Crea e ottieni il codice</button>`; }
+    else $('c-duel').innerHTML = page === 'home' ? duelHome() : duelRoom(d); netLine();
+  }
+  function duelPlay(d, guest) {
+    const tag = Duel.tag(d);
+    if (d.game) G = E.hydrate(d.game);
+    else {
+      const seen = store.codes.includes(d.c); G = Duel.fresh(d); G.duel = tag; G.pid = guest ? Duel.newId() : store.me.id; if (guest) { G.guest = guest; d.e.push({ i: G.pid, n: guest, k: '' }); }
+      G.official = !seen && !guest; G.repeat = seen; G.moves = []; G.buf = ''; store.codes = [...store.codes.filter(c => c !== d.c), d.c].slice(-80); store.stats.games++; dec = { cups: 6, price: 100, signs: 1 };
+    }
+    undo = null; view = 'plan'; $('d-duel').close(); resume();
+  }
+  async function send(t) { // foglio di condivisione del telefono, altrimenti appunti
+    if (navigator.share) { try { await navigator.share({ text: t }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(t); toast('<span>Copiato<small>Incollalo nella chat degli amici.</small></span>', 2400); } catch (e) { toast('<span>Copia non riuscita<small>Detta il codice a voce: sono sei caratteri.</small></span>', 4000); }
+  }
+  $('c-duel').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; const { q, p, r } = b.dataset, d = store.duels[roomTag], top = () => { $('c-duel').scrollTop = 0; };
+    if (p) { Sound.fx('tap'); pick2 = p; duelSheet(); $('c-duel').querySelector(`[data-p=${p}]`).focus({ preventScroll: true }); return; } if (r) { Sound.fx('tap'); return openRoom(r); } if (!q) return; Sound.fx('tap');
+    if (q === 'new' && nameOk()) { page = 'new'; duelSheet(); top(); }
+    if (q === 'make' && nameOk()) { const n = solo ? Duel.create(solo.m, solo.c, solo.set, store.me.name) : Duel.create(pick2, E.newCode(), pick2 === 'mia' ? setFor('mia') : null, store.me.name), old = store.duels[Duel.tag(n)]; if (!old) { n.known = true; addMe(n, solo ? solo.k : ''); keep(n); } solo = null; Sound.fx('open'); openRoom(Duel.tag(n)); }
+    if (q === 'home') { page = 'home'; if (!(G && G.duel && view !== 'home')) Net.close(); duelSheet(); top(); }
+    if (q === 'play') duelPlay(d);
+    if (q === 'guest') { b.closest('.end2').innerHTML = '<label class="fld" style="margin:0">Chi gioca adesso?<input id="d-guest" maxlength="14" autocomplete="off" autocapitalize="words"></label><button class="big" data-q="gplay">Inizia la partita</button>'; $('d-guest').focus(); }
+    if (q === 'gplay') { const n = Duel.cleanName($('d-guest').value); if (!n) { $('d-guest').classList.add('bad'); $('d-guest').focus(); return; } if (d.e.length >= Duel.MAX) { toast('<span>Partita al completo</span>'); return; } duelPlay(d, n); }
+    if (q === 'again') { const n = Duel.create(d.m, E.newCode(), null, store.me.name); n.r = { ...d.r }; n.known = true; addMe(n); Sound.fx('open'); openRoom(keep(n)); toast('<span>Nuova partita, nuovo codice<small>Mandalo agli altri.</small></span>', 2600); }
+    if (q === 'send') { const l = Duel.board(d).done, how = `Apri ${SITE} , tocca "Sfida gli amici" e inserisci il codice.\nCodice: ${roomTag}`; send(l.length > 1 && doneBy(d, mineOf(d)) ? `Sfida alla limonata\n${l.slice(0, 10).map(x => `${x.pos}. ${x.n}, ${eur(x.cash)}`).join('\n')}\n\nProva a batterci. ${how}` : `Ti sfido alla limonata! Stessa settimana e stessi clienti per tutti: vince chi chiude con più soldi.\n${how}`); }
+  };
+  $('c-duel').onsubmit = e => {
+    e.preventDefault(); const p = Duel.parse($('d-code').value); $('d-err').textContent = p.why || ''; if (p.why || !nameOk()) return; const tag = Duel.tag(p), d = store.duels[tag] || Duel.create(p.m, p.c, null); if (d.e.length >= Duel.MAX && !mineOf(d)) { $('d-err').textContent = 'Partita al completo.'; return; }
+    addMe(d); $('d-code').blur(); Sound.fx('open'); openRoom(keep(d)); if (!d.known) setTimeout(() => { if (roomTag === tag && page === 'room' && $('d-duel').open && Net.up() && !d.known && d.e.length < 2) toast('<span>Qui non c\u2019è ancora nessuno<small>Controlla il codice con chi ha creato la partita.</small></span>', 5000); }, 8000);
+  };
+  $('c-duel').addEventListener('change', e => { if (e.target.id === 'd-name') { const n = Duel.cleanName(e.target.value); if (n) { store.me.name = n; save(); } } });
+  $('d-duel').addEventListener('close', () => { solo = null; page = 'home'; if (G && G.duel && view !== 'home') watch(G.duel); else Net.close(); });
 
   // ---------- comandi ----------
   function applyPrefs() { Sound.set({ music: store.prefs.music, fx: store.prefs.fx }); const on = store.prefs.music || store.prefs.fx; $('b-sound').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/>${on ? '<path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>'}</svg>`; $('b-sound').setAttribute('aria-label', on ? 'Silenzia' : 'Attiva l\u2019audio'); }
   $('b-sound').onclick = () => { const on = store.prefs.music || store.prefs.fx; store.prefs.music = store.prefs.fx = !on; applyPrefs(); save(); };
   $('b-menu').onclick = () => sheet('set'); $('b-help').onclick = () => sheet('help'); $('b-medals').onclick = () => sheet('medals'); $('b-shop').onclick = () => sheet('shop'); $('b-notes').onclick = () => sheet('notes');
-  $('b-mode').onclick = $('b-new').onclick = () => sheet('modes');
+  $('b-mode').onclick = $('b-new').onclick = () => sheet('modes'); $('b-duel').onclick = () => { page = 'home'; sheet('duel'); };
   $('c-modes').onclick = e => {
     const b = e.target.closest('button'); if (!b) return; Sound.fx('tap'); const { m, go } = b.dataset;
     if (m) { const y = $('c-modes').scrollTop; store.mode = m; save(); modes(); home(); $('c-modes').scrollTop = y; $('c-modes').querySelector(`[data-m=${m}]`).focus({ preventScroll: true }); }
     if (go) { $('d-modes').close(); go === 'play' ? begin() : sheet('set'); }
   };
   $('b-play').onclick = () => { Sound.fx('tap'); playing() ? resume() : begin(); };
-  function resume() { cashShown = G.cash; const l = G.hist[G.hist.length - 1]; if (l) dec = { cups: l.cups, price: l.price, signs: l.signs }; if (G.phase === 'sera' && l) { Scene.set({ weather: l.real, temp: l.temp, event: l.event, up: [...G.up], price: l.price, stock: l.unsold, signs: l.signs }); evening(true); } else morning(); }
+  function resume() { if (G.duel) watch(G.duel); cashShown = G.cash; const l = G.hist[G.hist.length - 1]; if (l) dec = { cups: l.cups, price: l.price, signs: l.signs }; if (G.phase === 'sera' && l) { Scene.set({ weather: l.real, temp: l.temp, event: l.event, up: [...G.up], price: l.price, stock: l.unsold, signs: l.signs }); evening(true); } else morning(); }
   $('b-open').onclick = open; $('b-skip').onclick = () => Scene.skip(); $('b-fast').onclick = () => { store.prefs.fast = !store.prefs.fast; $('b-fast').setAttribute('aria-pressed', store.prefs.fast); Scene.speed(store.prefs.fast ? 2.4 : 1); save(); };
   for (const k of ['cups', 'price', 'signs']) {
     const r = $('r-' + k), v = $('v-' + k);

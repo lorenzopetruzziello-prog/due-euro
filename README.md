@@ -11,10 +11,12 @@ Sull'iPhone apri il link in Safari, tocca Condividi e poi "Aggiungi alla scherma
 - `engine.js` regole, meteo, folla e mossa migliore (funzioni pure, importi in centesimi)
 - `scene.js` la piazza animata su canvas
 - `app.js` schermate, salvataggi, commenti di nonna Pina
+- `duel.js` sfida tra amici: codice, regole e punteggi ricalcolati dalle mosse
+- `net.js` classifica in diretta tramite tre servizi MQTT pubblici
 - `art.js` disegni SVG, `audio.js` musica ed effetti sintetizzati
 - `intro.js` schermata d'apertura
 - `sw.js` funzionamento offline
 
-Nessuna compilazione: sono file statici. Record e partite restano nel browser di chi gioca.
+Nessuna compilazione: sono file statici. Record e partite restano nel browser di chi gioca. Nelle sfide viaggiano solo il soprannome e le mosse.
 
 Caratteri inclusi con la loro licenza: Shrikhand e Gabarito (OFL).

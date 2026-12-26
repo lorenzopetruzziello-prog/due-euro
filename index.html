@@ -71,13 +71,14 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 .mode{display:grid;grid-template-columns:60px 1fr auto;gap:0 14px;align-items:center;text-align:left;width:100%;border:2px solid var(--line);border-radius:16px;background:var(--glaze);padding:10px 14px 10px 10px}.mode:active{background:var(--glaze2)}.mode .tile{width:60px}
 .mode b{display:block;font-size:20px;font-weight:800;line-height:1.1}.mode span{display:block;font-size:14.500px;line-height:1.25;color:var(--soft);margin-top:3px}.mode .rec{color:var(--ink);font-weight:700}.mode em{font-style:normal;font-weight:700;font-size:15px;color:light-dark(var(--cobalt),#a9beff)}
 .go{display:grid;gap:12px}.go .big{font-size:24px;min-height:66px}.go .big small{display:block;font-size:15px;font-weight:600;margin-top:3px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.pair .alt{min-height:54px;padding:6px 8px;font-size:16px;line-height:1.1}#b-duel{display:flex;align-items:center;justify-content:center;gap:9px;text-align:left}#b-duel svg{width:30px;height:30px;flex:none}#b-duel small{display:block;font-size:13.500px;font-weight:500;color:var(--soft)}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.duo .alt{display:flex;align-items:center;justify-content:center;gap:9px;min-height:52px;padding:6px 8px;font-size:15.500px;line-height:1.1;text-align:left}.duo svg{width:28px;height:28px;flex:none}.duo small{display:block;font-size:13.500px;font-weight:500;color:var(--soft)}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.three .alt{padding:6px 4px;font-size:15px}
 </style>
 <section id="home" aria-label="Copertina">
   <p id="intro">Hai 2 €, un chiosco sul mare e una settimana per farli fruttare.</p>
   <button class="mode" id="b-mode"></button>
-  <div class="go"><button class="big" id="b-play">Gioca</button><button class="alt" id="b-new">Nuova partita</button></div>
+  <div class="go"><button class="big" id="b-play">Gioca</button><div class="pair"><button class="alt" id="b-new">Nuova partita</button><button class="alt" id="b-duel"></button></div></div>
   <div class="duo"><button class="alt" id="b-help"></button><button class="alt" id="b-medals"></button></div>
 </section>
 
@@ -181,14 +182,31 @@ dialog header{display:flex;justify-content:space-between;align-items:center;gap:
 <dialog id="d-medals" aria-labelledby="t-medals"><header><h2 id="t-medals">Maioliche</h2><button class="ib" data-x aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="sc" id="c-medals"></div></dialog>
 <dialog id="d-help" aria-labelledby="t-help"><header><h2 id="t-help">Come si gioca</h2><button class="ib" data-x aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="sc" id="c-help"></div></dialog>
 <style>
+.fld{display:block;font-weight:700;margin:4px 0 14px}.fld input{display:block;width:100%;margin-top:6px;height:52px;border:2px solid var(--line);border-radius:14px;background:none;padding:0 14px;font-size:19px;font-weight:700}
+.fld input.bad{border-color:var(--coral)}.enter{border:2px solid var(--line);border-radius:16px;padding:14px;margin-top:14px}.enter h3{margin:0 0 8px}.enter form{display:grid;grid-template-columns:1fr auto;gap:10px}#d-code{width:100%;height:56px;border:2px solid var(--line);border-radius:14px;background:none;text-align:center;font-size:25px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;padding:0 4px 0 8px}#d-code::placeholder{color:var(--line)}.enter .big{min-height:56px;font-size:17px;padding:6px 16px}.err{color:var(--coral);font-weight:700;margin-top:8px;font-size:15px}.err:empty{display:none}.fld small{display:block;font-weight:500;font-size:14px;color:var(--soft);margin-top:5px}#toast{inset:auto;margin:0;left:50%;top:calc(86px + env(safe-area-inset-top,0px));overflow:visible}#toast:not(.on){visibility:hidden}
+#c-duel>.big,.end2 .big{width:100%;min-height:62px;font-size:20px}.end2{display:grid;gap:12px;margin:16px 0 4px}.end2 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick{display:grid;gap:8px;margin:0 0 14px}.pick button{display:grid;grid-template-columns:38px 1fr 24px;gap:12px;align-items:center;text-align:left;border:2px solid var(--line);border-radius:14px;background:none;padding:8px 12px;min-height:56px}.pick svg{width:38px;height:38px}.pick b{display:block;line-height:1.15}.pick small{display:block;font-size:14px;color:var(--soft);line-height:1.2}.pick i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line)}.pick [aria-pressed=true]{border-color:var(--cobalt);background:var(--glaze2)}.pick [aria-pressed=true] i{border:7px solid var(--cobalt);background:var(--lemon)}
+.code{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:2px auto 8px;max-width:420px;user-select:all;-webkit-user-select:all}.code b{aspect-ratio:1;display:grid;place-items:center;font-size:clamp(24px,8vw,36px);font-weight:800;color:#14266b;background:#fbfdff;border:3px solid #1c3fae;box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 4px #ffd42e;border-radius:4px}
+.net{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14.500px;color:var(--soft);text-align:center;margin-bottom:4px}.net i{width:10px;height:10px;border-radius:50%;background:var(--coral);flex:none}.net.ok i{background:var(--paid)}
+.pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:end;margin:16px 0 12px}.pod div{text-align:center;line-height:1.15}.pod svg{width:34px;height:34px;display:block;margin:0 auto 2px}.pod b{display:block;font-size:17px;overflow-wrap:anywhere}.pod span{display:block;font-weight:700;font-variant-numeric:tabular-nums;font-size:15.500px;color:var(--soft)}.pod i{display:grid;place-items:center;font-style:normal;font-weight:800;font-size:28px;color:#14266b;margin-top:7px;background:linear-gradient(#ffd42e 0 34px,transparent 0),var(--tiles) 50% 34px/26px 26px;align-content:start;padding-top:1px;border:2px solid var(--deep);border-bottom:0}.p1 i{height:112px}.p2 i{height:86px}.p3 i{height:60px}
+.rk{display:grid;grid-template-columns:34px 1fr auto;gap:0 10px;align-items:center;padding:9px 10px;border-top:2px solid var(--glaze2)}.rk.me{background:var(--glaze2);border-radius:12px;border-color:transparent}.rk>b:first-child{font-size:20px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}.rk span{font-weight:700;line-height:1.15;overflow-wrap:anywhere}.rk small{display:block;font-size:14px;color:var(--soft);font-weight:500}.rk>b:last-child{font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pz{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center;padding:8px 0;border-top:2px solid var(--glaze2)}.pz svg{width:40px;height:40px}.pz b{display:block;line-height:1.2}.pz span{font-size:15px;color:var(--soft)}
+.race{width:100%;height:auto;display:block;margin-top:4px}.race text{font:700 12px Gabarito,system-ui,sans-serif}
+.dl{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;width:100%;text-align:left;border:0;border-top:2px solid var(--glaze2);background:none;padding:11px 2px;min-height:60px}.dl b{font-size:18px;letter-spacing:.05em}.dl small{display:block;font-size:14.500px;color:var(--soft)}.dl em{font-style:normal;font-weight:700;color:light-dark(var(--cobalt),#a9beff)}
+.vs{margin-top:14px;border:2px solid var(--line);border-radius:14px;padding:10px 4px 4px;overflow:hidden}.vs h3{margin:0 10px 6px!important;font-size:16px}.vs p{padding:0 10px 8px;color:var(--soft);font-size:15px}
+</style>
+<dialog id="d-duel" aria-labelledby="t-duel"><header><h2 id="t-duel">Sfida alla limonata</h2><button class="ib" data-x aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="sc" id="c-duel"></div></dialog>
+<style>
 #scene{height:calc(100% + var(--gap,0px))}#panel{bottom:calc(-1 * var(--gap,0px))}dialog{bottom:calc(-1 * var(--gap,0px))}#apertura{bottom:calc(-1 * var(--gap,0px))}
 @media(display-mode:standalone) and (max-width:859px) and (orientation:portrait){#hud{top:calc(32px + env(safe-area-inset-top,0px))}#logo{top:calc(82px + env(safe-area-inset-top,0px))}#toast{top:calc(108px + env(safe-area-inset-top,0px))}}
 </style>
-<div id="toast" role="status"></div>
+<div id="toast" role="status" popover="manual"></div>
 <script>{const f=()=>{const app=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches,g=screen.height-innerHeight;document.documentElement.style.setProperty('--gap',app&&innerWidth<innerHeight&&innerWidth===screen.width&&g>0&&g<90?g+'px':'0px')};f();for(const e of['resize','orientationchange','pageshow'])addEventListener(e,f);setTimeout(f,400);setTimeout(f,1500)}</script>
 <script src="engine.js"></script>
 <script src="art.js"></script>
 <script src="audio.js"></script>
+<script src="duel.js"></script>
+<script src="net.js"></script>
 <script src="scene.js"></script>
 <script src="app.js"></script>
 <script src="intro.js"></script>

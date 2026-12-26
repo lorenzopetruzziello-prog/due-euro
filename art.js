@@ -50,6 +50,7 @@ const Art = (() => {
     calendario: P('M3 5h18v16H3z', 'w', 'stroke="#1c3fae" stroke-width="1.600" stroke-linejoin="round"') + P('M3 5h18v5H3z', 'r') + L('M8 2.500v4M16 2.500v4', 'd', 2.200) + lemon(12, 15.500, .42),
     aiuto: O(12, 12, 11, 'b') + L('M8.700 9.200a3.300 3.300 0 1 1 4.900 2.900c-1.200.7-1.600 1.300-1.600 2.500', 'w', 2.400) + O(12, 18, 1.500, 'y'),
     parete: `<g transform="translate(1 1) scale(.367)">${[[0, 0], [31, 0], [0, 31], [31, 31]].map(([x, y], i) => `<g transform="translate(${x} ${y})"><path d="M0 0h29v29H0z" fill="${i % 3 ? '#ffd42e' : '#1c3fae'}"/><path d="M14.500 4 25 14.500 14.500 25 4 14.500z" fill="${i % 3 ? '#1c3fae' : '#ffffff'}"/><circle cx="14.500" cy="14.500" r="4" fill="${i % 3 ? '#ffffff' : '#f2553d'}"/></g>`).join('')}</g>`,
+    sfida: `<g transform="rotate(-14 8 13)">${P('M2.500 6.500h9.500L10.400 21H4.100z', '#cfe6f7')}${P('M3 10.500h8.500L10.200 20H4.300z', 'y')}</g><g transform="rotate(14 16 13)">${P('M12 6.500h9.500L19.900 21h-6.300z', '#cfe6f7')}${P('M12.500 10.500H21L19.700 20h-5.900z', 'y')}</g>` + L('M12 1v3M7.500 2l1.300 2.500M16.500 2l-1.300 2.500', 'r', 1.900),
     cuore: P('M12 21 3.500 12.500a5.300 5.300 0 0 1 8.500-6 5.300 5.300 0 0 1 8.500 6z', 'r'),
   };
   const svg = (k, x = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" ${x}>${I[k] || ''}</svg>`;
