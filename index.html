@@ -16,8 +16,8 @@
 --cobalt:#1c3fae;--deep:#14266b;--lemon:#ffd42e;--lemon2:#dca000;--coral:light-dark(#d93a22,#ff8a72);--leaf:light-dark(#23773f,#7fdc97);
 --tiles:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath fill='%23fbfdff' d='M0 0h30v30H0z'/%3E%3Cg fill='none' stroke='%231c3fae' stroke-width='1.2'%3E%3Ccircle r='13'/%3E%3Ccircle cx='30' r='13'/%3E%3Ccircle cy='30' r='13'/%3E%3Ccircle cx='30' cy='30' r='13'/%3E%3C/g%3E%3Cg fill='%231c3fae'%3E%3Ccircle r='9.4'/%3E%3Ccircle cx='30' r='9.4'/%3E%3Ccircle cy='30' r='9.4'/%3E%3Ccircle cx='30' cy='30' r='9.4'/%3E%3Cpath d='M15 6.5 19 15l-4 8.500L11 15zM6.500 15 15 11l8.500 4L15 19z'/%3E%3C/g%3E%3Cg fill='%23ffd42e'%3E%3Ccircle r='5.600'/%3E%3Ccircle cx='30' r='5.600'/%3E%3Ccircle cy='30' r='5.600'/%3E%3Ccircle cx='30' cy='30' r='5.600'/%3E%3Ccircle cx='15' cy='15' r='2.600'/%3E%3C/g%3E%3C/svg%3E")}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}html,body{height:100%}
-body{margin:0;background:#1c86de;color:var(--ink);font:500 16px/1.4 Gabarito,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}html{background:var(--glaze)}html:has(#apertura),html:has(#apertura) body{background:#163091}@media(display-mode:standalone){html{min-height:calc(100% + env(safe-area-inset-top,0px))}}
+body{margin:0;background:var(--glaze);color:var(--ink);font:500 16px/1.4 Gabarito,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}h1,h2,h3,p{margin:0}[hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 .big{border:0;border-radius:14px;background:var(--lemon);color:var(--deep);font-weight:800;font-size:19px;line-height:1.1;min-height:56px;padding:8px 20px;box-shadow:inset 0 2px 0 #fff3b0,0 5px 0 var(--lemon2);transition:transform .08s,box-shadow .08s}
