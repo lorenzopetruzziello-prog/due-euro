@@ -1,4 +1,4 @@
-/* Due euro — la rete della Sfida. Un piccolo client MQTT 3.1.1 su WebSocket, collegato insieme a più
+/* Limoniamo — la rete della Sfida. Un piccolo client MQTT 3.1.1 su WebSocket, collegato insieme a più
    ritrovi pubblici: ogni messaggio è "conservato" (retained), quindi chi arriva dopo trova la classifica.
    Ogni telefono ripubblica ciò che a un ritrovo manca: se uno si svuota, si riempie da solo. */
 const Net = (() => {

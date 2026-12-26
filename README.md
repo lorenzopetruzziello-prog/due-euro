@@ -1,4 +1,4 @@
-# Due euro
+# Limoniamo
 
 Il gioco della limonata sul mare: parti con 2 €, un chiosco e una settimana. Ogni giorno scegli quanti bicchieri preparare, a che prezzo venderli e quanti cartelli mettere.
 

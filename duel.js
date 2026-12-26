@@ -1,4 +1,4 @@
-/* Due euro — Sfida alla limonata: stessa settimana per tutti, una classifica sola.
+/* Limoniamo — Sfida alla limonata: stessa settimana per tutti, una classifica sola.
    Una partita è: lettera della modalità + codice settimana (sei caratteri). Di ogni giocatore viaggiano
    solo il nome e le mosse: soldi, premi e classifica si ricalcolano rigiocandole con lo stesso motore,
    quindi un punteggio non si può inventare. */

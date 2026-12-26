@@ -1,4 +1,4 @@
-/* Due euro — la scena, disegnata su canvas.
+/* Limoniamo — la scena, disegnata su canvas.
    Unità: 1u = k pixel; origine ai piedi del chiosco, y verso l'alto è negativa.
    La scena è l'interfaccia: prezzo, bicchieri, cartelli, bottega, meteo e imprevisti si vedono qui. */
 const Scene = (() => {

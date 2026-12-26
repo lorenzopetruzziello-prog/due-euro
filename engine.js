@@ -1,4 +1,4 @@
-/* Due euro — motore di gioco.
+/* Limoniamo — motore di gioco.
    Funzioni pure, nessun DOM. Tutti gli importi sono in centesimi interi.
    Ogni giorno genera una folla di persone, ognuna con un prezzo massimo che è disposta a pagare:
    le vendite si contano persona per persona, quindi anche "la mossa migliore" è calcolata, non stimata. */

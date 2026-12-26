@@ -1,4 +1,4 @@
-/* Due euro — suono. Tutto sintetizzato: nessun file audio.
+/* Limoniamo — suono. Tutto sintetizzato: nessun file audio.
    La musica è un mandolino a corda pizzicata (Karplus-Strong) in 6/8, improvvisato sugli accordi. */
 const Sound = (() => {
   let ac = null, master, musicBus, fxBus, timer = 0, beat = 0, nextT = 0, last = 4;

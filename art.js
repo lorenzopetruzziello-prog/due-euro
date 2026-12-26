@@ -1,4 +1,4 @@
-/* Due euro — disegni SVG dell'interfaccia: meteo, imprevisti, bottega, maioliche, nonna. Tutti su griglia 24×24. */
+/* Limoniamo — disegni SVG dell'interfaccia: meteo, imprevisti, bottega, maioliche, nonna. Tutti su griglia 24×24. */
 const Art = (() => {
   const c = { b: '#1c3fae', d: '#14266b', y: '#ffd42e', r: '#f2553d', g: '#2f8a4e', w: '#ffffff', s: '#4fb6d8', o: '#ff9a4d', n: '#8a5a3c', k: '#8f9bbb' };
   const P = (d, f, x = '') => `<path d="${d}" fill="${c[f] || f}" ${x}/>`, O = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c[f] || f}"/>`, L = (d, s, w = 2) => `<path d="${d}" fill="none" stroke="${c[s] || s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;

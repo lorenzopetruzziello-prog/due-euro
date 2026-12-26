@@ -2,12 +2,12 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<title>Due euro</title>
+<title>Limoniamo</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Parti con 2 € e un chiosco di limonata sul mare. Bicchieri, prezzo, cartelli: decidi tu.">
-<meta property="og:title" content="Due euro"><meta property="og:description" content="Parti con 2 € e un chiosco di limonata sul mare. Quanto riesci a guadagnare in una settimana?"><meta property="og:type" content="website"><meta property="og:url" content="https://lorenzopetruzziello-prog.github.io/due-euro/"><meta property="og:image" content="https://lorenzopetruzziello-prog.github.io/due-euro/icons/anteprima.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Limoniamo"><meta property="og:description" content="Parti con 2 € e un chiosco di limonata sul mare. Quanto riesci a guadagnare in una settimana?"><meta property="og:type" content="website"><meta property="og:url" content="https://lorenzopetruzziello-prog.github.io/due-euro/"><meta property="og:image" content="https://lorenzopetruzziello-prog.github.io/due-euro/icons/anteprima.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/favicon-48.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="theme-color" content="#1c86de"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Due euro"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1c86de"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Limoniamo"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>@font-face{font-family:Shrikhand;src:url(fonts/shrikhand.woff2) format("woff2");font-display:swap}@font-face{font-family:Gabarito;font-weight:400 900;src:url(fonts/gabarito.woff2) format("woff2");font-display:swap}</style>
 <style>
 /* Smalto bianco, cobalto e limone: la maiolica vietrese. Scritte da lido anni Sessanta (Shrikhand), testo Gabarito. */
@@ -38,13 +38,13 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 #track{display:flex;gap:3px;height:8px;align-self:center;min-width:76px}#track i{flex:1;border-radius:2px;background:var(--line)}#track .done{background:var(--cobalt)}#track .now{background:var(--lemon);box-shadow:0 0 0 1.5px var(--deep)}
 .ib{width:46px;height:46px;border:0;border-radius:14px;background:var(--glaze);display:grid;place-items:center;box-shadow:0 4px 0 #14266b40}.ib svg{width:24px;height:24px;stroke:var(--ink);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.ib:active{transform:translateY(2px)}
 #hud div:last-child{display:flex;gap:8px;margin-left:auto}
-#logo{position:fixed;z-index:2;left:0;right:0;top:calc(62px + env(safe-area-inset-top,0px));text-align:center;color:#fff;pointer-events:none;padding:0 16px}
-#logo h1{font:400 clamp(62px,19vw,84px)/.92 Shrikhand,Georgia,serif;text-shadow:0 1px 0 var(--cobalt),0 2px 0 var(--cobalt),0 3px 0 var(--cobalt),0 4px 0 var(--cobalt),0 5px 0 var(--cobalt),0 6px 0 var(--deep),0 7px 0 var(--deep),2px 0 0 var(--cobalt),-2px 0 0 var(--cobalt),0 -2px 0 var(--cobalt)}
+#logo{position:fixed;z-index:2;left:0;right:0;top:calc(62px + env(safe-area-inset-top,0px));text-align:center;color:#fff;pointer-events:none;padding:0 8px}
+#logo h1{white-space:nowrap;font:400 clamp(40px,14.9vw,80px)/1 Shrikhand,Georgia,serif;text-shadow:0 1px 0 var(--cobalt),0 2px 0 var(--cobalt),0 3px 0 var(--cobalt),0 4px 0 var(--cobalt),0 5px 0 var(--cobalt),0 6px 0 var(--deep),0 7px 0 var(--deep),2px 0 0 var(--cobalt),-2px 0 0 var(--cobalt),0 -2px 0 var(--cobalt)}
 #panel{position:fixed;z-index:4;left:0;right:0;bottom:0;max-height:calc(100% - 226px);background:var(--glaze);display:flex;flex-direction:column;box-shadow:0 -6px 0 #14266b33}
 #panel::before{content:"";flex:none;height:20px;background:var(--tiles) 50% 0/20px 20px;box-shadow:inset 0 -2px 0 var(--deep)}
 #body{overflow-y:auto;overscroll-behavior:contain;padding:12px calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
 #body>section{animation:in .32s cubic-bezier(.2,.9,.3,1.1)}@keyframes in{from{transform:translateY(18px);opacity:0}}
-@media(min-width:860px){#panel{left:auto;right:24px;bottom:24px;width:410px;max-height:calc(100% - 100px);border-radius:18px;overflow:hidden;box-shadow:0 0 0 2px var(--deep),0 10px 0 2px #14266b55}#logo{right:458px;top:26px}#logo h1{font-size:clamp(72px,9vw,128px)}#body{padding:16px 20px 22px}}
+@media(min-width:860px){#panel{left:auto;right:24px;bottom:24px;width:410px;max-height:calc(100% - 100px);border-radius:18px;overflow:hidden;box-shadow:0 0 0 2px var(--deep),0 10px 0 2px #14266b55}#logo{right:458px;top:26px}#logo h1{font-size:clamp(66px,8vw,116px)}#body{padding:16px 20px 22px}}
 @media(max-height:640px) and (max-width:859px){#panel{max-height:calc(100% - 150px)}}
 </style>
 <canvas id="scene" role="img" aria-label="La piazza sul mare con il tuo chiosco di limonata"></canvas>
@@ -52,11 +52,12 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
   <div id="plate" hidden><b id="cash">2,00 €</b><span id="fame"></span><span id="dayn"></span><span id="track" aria-hidden="true"></span></div>
   <div><button class="ib" id="b-sound" aria-label="Audio"></button><button class="ib" id="b-menu" aria-label="Impostazioni"><svg viewBox="0 0 24 24"><path d="M10.02 4.77L10.33 1.94L13.67 1.94L13.98 4.77L15.72 5.49L17.93 3.70L20.30 6.07L18.51 8.28L19.23 10.02L22.06 10.33L22.06 13.67L19.23 13.98L18.51 15.72L20.30 17.93L17.93 20.30L15.72 18.51L13.98 19.23L13.67 22.06L10.33 22.06L10.02 19.23L8.28 18.51L6.07 20.30L3.70 17.93L5.49 15.72L4.77 13.98L1.94 13.67L1.94 10.33L4.77 10.02L5.49 8.28L3.70 6.07L6.07 3.70L8.28 5.49Z"/><circle cx="12" cy="12" r="3.200"/></svg></button></div>
 </header>
-<div id="logo"><h1 aria-label="Due euro"><span>D</span><span>u</span><span>e</span> <span>e</span><span>u</span><span>r</span><span>o</span></h1></div>
+<div id="logo"><h1 aria-label="Limoniamo"><span>L</span><span>i</span><span>m</span><span>o</span><span>n</span><span>i</span><span>a</span><span>m</span><span>o</span></h1></div>
 <style>
 #logo{transition:top .6s cubic-bezier(.3,.9,.3,1)}#logo span{display:inline-block}#panel{transition:transform .6s cubic-bezier(.2,.9,.3,1)}#hud{transition:opacity .4s .25s}
 .intro #panel{transform:translateY(110%)}.intro #hud{opacity:0;pointer-events:none}.intro #logo{top:10%;right:0}
-.intro #logo span{animation:letter .55s both cubic-bezier(.2,1.5,.4,1)}.intro #logo span:nth-child(1){animation-delay:2.150s}.intro #logo span:nth-child(2){animation-delay:2.220s}.intro #logo span:nth-child(3){animation-delay:2.290s}.intro #logo span:nth-child(4){animation-delay:2.400s}.intro #logo span:nth-child(5){animation-delay:2.470s}.intro #logo span:nth-child(6){animation-delay:2.540s}.intro #logo span:nth-child(7){animation-delay:2.610s}@keyframes letter{from{transform:translateY(-140px) rotate(-14deg);opacity:0}}
+@media(max-height:620px) and (max-width:859px){body:not(.intro) #logo{top:calc(14px + env(safe-area-inset-top,0px));right:auto;padding-left:14px}body:not(.intro) #logo h1{font-size:min(9.6vw,38px)}#intro{display:none}}
+.intro #logo span{animation:letter .55s both cubic-bezier(.2,1.5,.4,1)}.intro #logo span:nth-child(1){animation-delay:2.12s}.intro #logo span:nth-child(2){animation-delay:2.18s}.intro #logo span:nth-child(3){animation-delay:2.24s}.intro #logo span:nth-child(4){animation-delay:2.30s}.intro #logo span:nth-child(5){animation-delay:2.36s}.intro #logo span:nth-child(6){animation-delay:2.42s}.intro #logo span:nth-child(7){animation-delay:2.48s}.intro #logo span:nth-child(8){animation-delay:2.54s}.intro #logo span:nth-child(9){animation-delay:2.60s}@keyframes letter{from{transform:translateY(-140px) rotate(-14deg);opacity:0}}
 #start{position:fixed;inset:0;bottom:calc(-1 * var(--gap,0px));z-index:20;border:0;background:none;color:#fff;display:flex;align-items:flex-end;justify-content:center;padding:0 0 calc(34px + env(safe-area-inset-bottom,0px));font-size:21px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s}.intro #start{opacity:1;pointer-events:auto}#start:focus-visible{outline:0}#start span{background:#14266b;border-radius:14px;padding:11px 24px;animation:hint 2.200s 3.200s infinite both,first .5s 3.200s backwards}@keyframes hint{50%{transform:translateY(-6px)}}@keyframes first{from{opacity:0}}
 </style>
 <button id="start"><span>Tocca per iniziare</span></button>
