@@ -20,6 +20,11 @@ const Engine = (() => {
     torrido: { name: 'Caldo torrido', t: [33, 37], people: 62, max: 245 },
   };
   const LOW = 20; // sotto i 20 cent compra chiunque
+  // il prezzo massimo segue i gradi, non il cielo: più caldo vuol dire sempre più disposti a pagare. Il cielo decide quanta gente passa
+  const GRADI = [[17, 75], [21, 105], [25, 150], [29, 200], [33, 255], [37, 320]];
+  const maxAt = t => { for (let i = 1; i < GRADI.length; i++) if (t <= GRADI[i][0]) { const [a, x] = GRADI[i - 1], [b, y] = GRADI[i]; return x + (y - x) * (Math.max(a, t) - a) / (b - a); } return GRADI[GRADI.length - 1][1]; };
+  // taratura: la scala dei gradi rende di più, quindi passa un po' meno gente (nell'Estate sempre meno verso la fine, col suolo pubblico più leggero). La Maratona è ricca apposta
+  const FOLLA = { base: .95, story: 1.05, cala: .28, grow: 1.15 }, SUOLO = 4.5;
 
   // ---------- imprevisti ----------
   const EVENTS = {
@@ -83,7 +88,7 @@ const Engine = (() => {
     // solo nella Maratona, dal giorno indicato
     cassetta: { name: 'Cassetta attrezzi', price: 1400, text: 'Gli attrezzi si consumano la metà e ripararli costa la metà', story: 4, solid: true },
     contratto: { name: 'Contratto col contadino', price: 2200, text: 'Per te i limoni smettono di rincarare: prima lo firmi, più risparmi', story: 5, lvl: 1, solid: true },
-    tenda: { name: 'Tenda da pioggia', price: 1600, text: 'Con nuvole o temporale la gente paga il 20% in più', story: 6, lvl: 1 },
+    tenda: { name: 'Tenda da pioggia', price: 1600, text: 'Con nuvole o temporale passa il 30% di gente in più', old: 'Con nuvole o temporale la gente paga il 20% in più', story: 6, lvl: 1 },
     cassaforte: { name: 'Cassaforte', price: 1200, text: 'I ladri se ne vanno a mani vuote', story: 8, lvl: 1, solid: true },
     menta: { name: 'Vaso di menta', price: 2400, text: 'Ogni giorno la gente paga il 10% in più', story: 10, lvl: 1, solid: true },
     carretto: { name: 'Secondo carretto', price: 5500, text: 'Il 35% di gente in più, tutti i giorni', story: 14, lvl: 2 },
@@ -93,10 +98,15 @@ const Engine = (() => {
     terrazza: { name: 'Terrazza coi tavolini', price: 18000, text: 'Il 45% di gente in più, tutti i giorni', lvl: 3 },
   };
 
+  // listino della partita corta: in sette giorni un attrezzo deve potersi ripagare anche se lo compri a metà settimana
+  const SETTIMANA = { ombrellone: 150, frigo: 250, radio: 300, spremitore: 400, ghiaccio: 600, insegna: 900 };
+  const priceOf = (g, k) => g.set.gradi && !long(g.set) && g.set.days <= 7 && SETTIMANA[k] ? SETTIMANA[k] : SHOP[k].price;
+
   // ---------- modalità ----------
   const BASE = {
     days: 7, cash: 200, cost: 20, sign: 30, events: 2, eventsWhen: 'mattina', strong: false,
     off: [], forecast: 'affidabili', fame: true, shop: true, rewind: false, story: false, grow: false,
+    gradi: true, // false: partite e sfide nate prima della Versione 9, che finiscono con le regole di allora
   };
   const MODES = {
     classica: { name: 'Classica', text: 'Sette giorni, due imprevisti, bottega e fama.', set: {} },
@@ -104,7 +114,7 @@ const Engine = (() => {
     follia: { name: 'Follia', text: 'Un imprevisto esagerato ogni giorno.', set: { events: 7, strong: true } },
     maratona: { name: 'Maratona', text: 'Trenta giorni per diventare famoso: più ti conoscono, più vendi e più caro puoi vendere.', set: { days: 30, grow: true } },
     estate: { name: 'Estate intera', text: 'La più dura. Cinque capitoli: tutto rincara, gli attrezzi si rompono e puoi perdere quello che hai.', set: { days: 30, story: true } },
-    maratona1: { name: 'Maratona breve', text: 'Trenta giorni con le regole semplici.', set: { days: 30, forecast: 'affidabili' } }, // la vecchia Maratona: resta per le sfide già create
+    maratona1: { name: 'Maratona breve', text: 'Trenta giorni con le regole semplici.', set: { days: 30, forecast: 'affidabili', gradi: false } }, // la vecchia Maratona: resta per le sfide già create
     giorno: { name: 'Settimana del giorno', text: 'La stessa settimana per tutti, cambia a mezzanotte.', set: {} },
   };
   const settingsFor = mode => ({ ...BASE, off: [], ...(MODES[mode] ? MODES[mode].set : {}) });
@@ -168,7 +178,7 @@ const Engine = (() => {
   ];
   const chapter = (g, i = g.day) => g.set.story ? Math.min(4, Math.floor(i * 5 / g.set.days)) : -1;
   const inflation = (g, i = g.day) => g.lock !== null && g.lock !== undefined && g.up.includes('contratto') ? g.lock : Math.floor(sd(g, i) * (g.set.story ? .7 : .3));
-  const rent = (g, i = g.day) => !g.set.story || i <= g.freeTill || sd(g, i) < 4 ? 0 : Math.round(7 * Math.pow(sd(g, i) - 3, 2.2) / 10) * 10;
+  const rent = (g, i = g.day) => !g.set.story || i <= g.freeTill || sd(g, i) < 4 ? 0 : Math.round((g.set.gradi ? SUOLO : 7) * Math.pow(sd(g, i) - 3, 2.2) / 10) * 10;
   const live = (g, i) => g.fx.filter(f => i >= f.from && i <= f.to), fxMul = (g, k, i = g.day) => live(g, i).reduce((a, f) => a * (f[k] || 1), 1), fxSum = (g, k, i = g.day) => live(g, i).reduce((a, f) => a + (f[k] || 0), 0);
   const shut = g => !!g.set.story && g.shut === g.day;
   const long = x => !!(x.story || x.grow);
@@ -229,6 +239,9 @@ const Engine = (() => {
   const breakRisk = (g, k) => g.hp && g.hp[k] > 0 && g.hp[k] <= 50 ? Math.min(.6, (55 - g.hp[k]) / 110) : 0;
   function repairCost(g, k) { if (!g.hp || g.hp[k] === undefined || g.hp[k] >= 100) return 0; const p = SHOP[k].price * (has(g, 'cassetta') ? .5 : 1); return Math.max(50, cents(g.hp[k] === 0 ? p * .6 : p * .32 * (100 - g.hp[k]) / 100, 10)); }
   function repair(g, k) { const c = repairCost(g, k); if (!c || !g.up.includes(k) || g.cash < c) return false; g.cash -= c; g.shopSpent += c; g.hp[k] = 100; return true; }
+  // tutti in un colpo: i prezzi non dipendono l'uno dall'altro, quindi il totale è la somma
+  const worn = g => g.hp ? g.up.filter(k => repairCost(g, k) > 0) : [], repairSum = g => worn(g).reduce((a, k) => a + repairCost(g, k), 0);
+  function repairAll(g) { const l = worn(g); if (!l.length || g.cash < repairSum(g)) return false; for (const k of l) repair(g, k); return true; }
   // la sera: scommessa e suolo pubblico non pagato
   function dusk(g, rec) {
     if (g.bet && g.bet.day === g.day) { const w = rec.sold >= g.bet.n, x = w ? g.bet.x : -Math.min(g.cash, g.bet.x); g.cash += x; rec.bet = { n: g.bet.n, x }; if (w) g.won = true; g.bet = null; }
@@ -261,15 +274,17 @@ const Engine = (() => {
     const d = g.week[g.day], w = WEATHER[d.real], e = eventOf(g, g.day);
     const mid = (w.t[0] + w.t[1]) / 2;
     let base = w.people * (1 + (d.temp - mid) * .025) * (e.people || 1);
+    if (g.set.gradi) base *= g.set.story ? FOLLA.story - FOLLA.cala * sd(g) / 29 : g.set.grow ? FOLLA.grow : FOLLA.base;
     if (g.set.fame) base *= g.fame;
     if (has(g, 'insegna')) base *= 1.2;
     if (has(g, 'ombrellone') && (d.real === 'nuvoloso' || d.real === 'temporale')) base *= 1.4;
-    let max = w.max * (1 + (d.temp - mid) * .015) * (e.wtp || 1);
+    let max = (g.set.gradi ? maxAt(d.temp) : w.max * (1 + (d.temp - mid) * .015)) * (e.wtp || 1);
     if (has(g, 'ghiaccio') && d.temp >= 27) max *= 1.15;
     if (long(g.set)) {
       base *= shut(g) ? 0 : (g.set.story ? 1 + .2 * sd(g) / 29 : 1) * fxMul(g, 'people') * (has(g, 'carretto') ? 1.35 : 1) * (has(g, 'terrazza') ? 1.45 : 1);
       if (g.set.grow) max *= (1 + .13 * (g.fame - 1)) * (has(g, 'marchio') ? 1.15 : 1);
-      max *= fxMul(g, 'wtp') * (has(g, 'menta') ? 1.1 : 1) * (has(g, 'tenda') && (d.real === 'nuvoloso' || d.real === 'temporale') ? 1.2 : 1);
+      const riparo = has(g, 'tenda') && (d.real === 'nuvoloso' || d.real === 'temporale'); if (riparo && g.set.gradi) base *= 1.3;
+      max *= fxMul(g, 'wtp') * (has(g, 'menta') ? 1.1 : 1) * (riparo && !g.set.gradi ? 1.2 : 1);
     }
     const mult = e.signs === undefined ? 1 : e.signs;
     const top = Math.round(base * signBoost(10, mult));
@@ -381,7 +396,7 @@ const Engine = (() => {
   // nell'estate la nonna presta di più e convince il Comune ad aspettare due sere
   const loanOf = g => g.set.story ? 200 + cents(rent(g), 100) : 200, backOf = g => Math.round(loanOf(g) * 1.5);
   function lend(g) { const x = loanOf(g); g.loan = backOf(g); g.cash += x; if (g.set.story) g.freeTill = Math.max(g.freeTill, g.day + 1); return g; }
-  function buy(g, k) { const it = SHOP[k]; if (!it || g.up.includes(k) || g.cash < it.price || !unlocked(g, k)) return false; if (k === 'contratto') g.lock = inflation(g, g.day); g.cash -= it.price; g.shopSpent += it.price; g.up.push(k); if (g.hp && !it.solid) g.hp[k] = 100; return true; }
+  function buy(g, k) { const it = SHOP[k]; if (!it || g.up.includes(k) || g.cash < priceOf(g, k) || !unlocked(g, k)) return false; if (k === 'contratto') g.lock = inflation(g, g.day); const p = priceOf(g, k); g.cash -= p; g.shopSpent += p; g.up.push(k); if (g.hp && !it.solid) g.hp[k] = 100; return true; }
 
   function summary(g) {
     const sum = f => g.hist.reduce((a, h) => a + f(h), 0);
@@ -397,6 +412,6 @@ const Engine = (() => {
       bestDay: g.hist.reduce((a, h) => !a || h.profit > a.profit ? h : a, null),
     };
   }
-  return { LEVELS, level, fameMax, listed, long, ev, BIG, CHAPTERS, chapter, sd, rent, inflation, live, shut, unlocked, bivio, card, choose, tools, breakRisk, repairCost, repair, ahead, loanOf, backOf, has, WEATHER, EVENTS, SHOP, MODES, BASE, PMAX, rng, newCode, dayCode, settingsFor, strong, newGame, hydrate, strip, buildWeek, crowd, resolve, best, unitCost, limits, valid, play, nextDay, finish, broke, lend, buy, summary, eventOf, signBoost };
+  return { maxAt, priceOf, LEVELS, level, fameMax, listed, long, ev, BIG, CHAPTERS, chapter, sd, rent, inflation, live, shut, unlocked, bivio, card, choose, tools, breakRisk, repairCost, repair, worn, repairSum, repairAll, ahead, loanOf, backOf, has, WEATHER, EVENTS, SHOP, MODES, BASE, PMAX, rng, newCode, dayCode, settingsFor, strong, newGame, hydrate, strip, buildWeek, crowd, resolve, best, unitCost, limits, valid, play, nextDay, finish, broke, lend, buy, summary, eventOf, signBoost };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

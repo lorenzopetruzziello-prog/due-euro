@@ -6,6 +6,8 @@ const Duel = (() => {
   const E = typeof Engine !== 'undefined' ? Engine : require('./engine.js');
   const V = 1, MAX = 24; // V cambia se cambiano le regole del motore
   const MODE = { C: 'classica', P: 'purista', F: 'follia', A: 'maratona', E: 'estate', M: 'maratona1', S: 'mia' }, LETTER = Object.fromEntries(Object.entries(MODE).map(([a, b]) => [b, a]));
+  // dalla Versione 9 il prezzo segue i gradi: lettere nuove, così le sfide già create finiscono con le regole di allora
+  const MODE9 = { K: 'classica', R: 'purista', X: 'follia', T: 'maratona', Z: 'estate', J: 'mia' }, LETTER9 = Object.fromEntries(Object.entries(MODE9).map(([a, b]) => [b, a]));
   const SHOP = { O: 'ombrellone', S: 'spremitore', G: 'ghiaccio', R: 'radio', F: 'frigo', I: 'insegna', T: 'tenda', M: 'menta', V: 'cassaforte', A: 'cassetta', C: 'contratto', K: 'carretto', B: 'marchio', W: 'pressa', Z: 'terrazza' }, TAG = Object.fromEntries(Object.entries(SHOP).map(([a, b]) => [b, a]));
   const CODE = /^[A-HJ-NP-Z2-9]{5}$/;
 
@@ -14,10 +16,10 @@ const Duel = (() => {
   const OK = { days: one(7, 14, 30), cash: one(100, 200, 500, 1000), cost: v => num(v, 10, 50, 5), sign: v => num(v, 10, 100, 10), events: v => num(v, 0, 7, 1), eventsWhen: one('mattina', 'sorpresa'), strong: bool, off: v => Array.isArray(v) && v.length <= 16 && v.every(x => typeof x === 'string' && Object.hasOwn(E.EVENTS, x)), forecast: one('esatte', 'affidabili', 'ballerine'), fame: bool, shop: bool, story: bool, grow: bool };
   const diff = s => { const r = {}; for (const k in OK) if (JSON.stringify(s[k]) !== JSON.stringify(E.BASE[k]) && OK[k](s[k])) r[k] = s[k]; return r; };
   const clean = r => { const o = {}; if (r && typeof r === 'object') for (const k in OK) if (Object.hasOwn(r, k) && OK[k](r[k])) o[k] = r[k]; return o; };
-  const rules = d => ({ ...E.settingsFor(d.m), ...(d.m === 'mia' ? d.r : {}), rewind: false });
+  const rules = d => ({ ...E.settingsFor(d.m), ...(d.m === 'mia' ? d.r : {}), rewind: false, gradi: !!d.g });
 
-  const make = (m, code, set) => ({ m: m === 'giorno' ? 'classica' : m, c: code, r: m === 'mia' ? diff(set || {}) : {}, e: [], mine: null, game: null, at: Date.now() });
-  const tag = d => LETTER[d.m] + d.c;
+  const make = (m, code, set, g = true) => ({ m: m === 'giorno' ? 'classica' : m, g: g && m !== 'maratona1' ? 1 : 0, c: code, r: m === 'mia' ? diff(set || {}) : {}, e: [], mine: null, game: null, at: Date.now() });
+  const tag = d => (d.g ? LETTER9 : LETTER)[d.m] + d.c;
   const fresh = d => E.newGame({ mode: d.m, set: rules(d), code: d.c });
   const move = (buf, x) => buf + [x.cups, x.price / 5, x.signs].map(n => n.toString(36)).join('.');
   const newId = () => Array.from({ length: 6 }, () => Math.floor(Math.random() * 36).toString(36)).join('');
@@ -36,6 +38,7 @@ const Duel = (() => {
       for (let q = 0; q < m[1].length; q++) {
         const ch = m[1][q]; if (quit) return null;
         if (ch === 'Y' || ch === 'N') { if (!E.choose(g, ch === 'Y')) return null; continue; } // un bivio dell'estate
+        if (ch === 'Q') { if (!E.repairAll(g)) return null; continue; } // tutte le riparazioni insieme
         if (ch === 'P') { const k = SHOP[m[1][++q]]; if (!k || !E.repair(g, k)) return null; continue; } // una riparazione
         if (ch === 'L') { if (!E.broke(g) || g.loan) return null; E.lend(g); }
         else if (ch === 'X') { if (!E.broke(g)) return null; quit = true; }
@@ -58,7 +61,7 @@ const Duel = (() => {
         for (let q = 0; q < m[1].length; q++) {
           const ch = m[1][q], c0 = g.cash;
           if (ch === 'Y' || ch === 'N') { const c = E.card(g); if (!c || !E.choose(g, ch === 'Y')) throw 0; const w = ch === 'Y' ? c.a : c.b; add('scelta', { ic: c.ic, head: c.head, pick: w.t, sub: w.s, cash: g.cash - c0 }); }
-          else if (ch === 'P') E.repair(g, SHOP[m[1][++q]]); else if (ch === 'L') { E.lend(g); add('notte', { ic: 'moneta', good: true, text: `Nonna Pina ti ha prestato ${((g.cash - c0) / 100).toFixed(2).replace('.', ',')} €.` }); } else if (SHOP[ch]) E.buy(g, SHOP[ch]);
+          else if (ch === 'Q') E.repairAll(g); else if (ch === 'P') E.repair(g, SHOP[m[1][++q]]); else if (ch === 'L') { E.lend(g); add('notte', { ic: 'moneta', good: true, text: `Nonna Pina ti ha prestato ${((g.cash - c0) / 100).toFixed(2).replace('.', ',')} €.` }); } else if (SHOP[ch]) E.buy(g, SHOP[ch]);
         }
         if (!m[2]) return; const k = g.week[g.day].event; if (k) { const e = E.strong(E.ev(k), g.set.strong); add('evento', { ic: k, good: e.good, head: e.name, text: e.text, big: !!E.BIG[k] }); }
         const { rec } = E.play(g, { cups: parseInt(m[2], 36), price: parseInt(m[3], 36) * 5, signs: parseInt(m[4], 36) });
@@ -85,7 +88,7 @@ const Duel = (() => {
   // ---------- codice e messaggi in arrivo dalla rete: tutto controllato prima di entrare ----------
   function parse(s) {
     s = String(s || '').trim(); const t = (/codice:?\s*([A-Za-z0-9]{6})\b/i.exec(s) || [0, s])[1].toUpperCase().replace(/[\s-]/g, '');
-    if (t.length === 6 && MODE[t[0]] && CODE.test(t.slice(1))) return { m: MODE[t[0]], c: t.slice(1) };
+    if (t.length === 6 && CODE.test(t.slice(1))) { if (MODE9[t[0]]) return { m: MODE9[t[0]], c: t.slice(1), g: 1 }; if (MODE[t[0]]) return { m: MODE[t[0]], c: t.slice(1), g: 0 }; }
     return { why: t.length === 6 ? 'Questo codice non esiste. Controlla le lettere.' : 'Il codice ha sei caratteri.' };
   }
   const parseJson = s => { try { const o = JSON.parse(s); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } };
@@ -97,7 +100,7 @@ const Duel = (() => {
     const old = d.e.find(x => x.i === id); if (old && (o.k === old.k || !(old.k === '' || o.k.startsWith(old.k + '_')))) return null; const res = replay(d, o.k); if (!res) return null;
     if (old) old.k = o.k; else if (d.e.length < MAX) d.e.push({ i: id, n, k: o.k }); else return null; d.at = Date.now(); return { id, n: old ? old.n : n, joined: !old, done: res.done, day: res.trace.length, cash: res.cash };
   }
-  const create = (m, code, set, by) => ({ ...make(m, code, set), by: by || '' });
+  const create = (m, code, set, by, g) => ({ ...make(m, code, set, g === undefined ? true : !!g), by: by || '' });
   return { V, MAX, MODE, TAG, create, tag, rules, fresh, move, newId, cleanName, replay, board, diary, evening, prizes, parse, info, entry, readInfo, accept };
 })();
 if (typeof module !== 'undefined') module.exports = Duel;
